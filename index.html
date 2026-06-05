@@ -1,0 +1,3607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRISPR Biosafety Risk Analyzer</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="A professional dark-themed biosafety risk analyzer for CRISPR-Cas9 genome editing experiments. Developed by the Department of EEE, RVCE.">
+  <meta name="keywords" content="CRISPR, Biosafety, Gene Editing, Risk Assessment, RVCE, EEE Department, Containment, BSL Level, ABSL, Biosafety Risk Analyzer">
+  
+  <!-- Google Fonts (Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Three.js Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <style>
+    /* CSS RESET & CORE THEMING */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scroll-behavior: smooth;
+    }
+    
+    :root {
+      --bg-color: #050b14; /* Deep rich dark space */
+      --surface-color: #0a1628; /* Dark navy background */
+      --surface-light: #112240; /* Lighter navy for cards */
+      --surface-glass: rgba(10, 22, 40, 0.7);
+      --border-glass: rgba(255, 255, 255, 0.08);
+      
+      --accent-green: #22c55e; /* Green accent color for active/selected states */
+      --accent-blue: #3b82f6; /* Blue highlight for focused inputs */
+      --accent-glow-green: rgba(34, 197, 94, 0.15);
+      --accent-glow-blue: rgba(59, 130, 246, 0.25);
+      
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      
+      --low-color: #22c55e;
+      --medium-color: #eab308;
+      --high-color: #f97316;
+      --critical-color: #ef4444;
+      
+      --font-sans: 'Inter', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      
+      --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem;
+    }
+    
+    /* BADGES */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border: 1px solid transparent;
+    }
+    
+    .badge-green { background-color: rgba(34, 197, 94, 0.12); color: var(--low-color); border-color: rgba(34, 197, 94, 0.25); }
+    .badge-yellow { background-color: rgba(234, 179, 8, 0.12); color: var(--medium-color); border-color: rgba(234, 179, 8, 0.25); }
+    .badge-orange { background-color: rgba(249, 115, 22, 0.12); color: var(--high-color); border-color: rgba(249, 115, 22, 0.25); }
+    .badge-red { background-color: rgba(239, 68, 68, 0.12); color: var(--critical-color); border-color: rgba(239, 68, 68, 0.25); }
+    
+    .section-title {
+      font-size: 2.25rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 0.75rem;
+      letter-spacing: -0.02em;
+    }
+    
+    .section-title span {
+      background: linear-gradient(135deg, #fff 30%, var(--accent-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .section-subtitle {
+      font-size: 1.05rem;
+      color: var(--text-secondary);
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 3.5rem auto;
+    }
+    
+    /* SCROLL ANIMATIONS */
+    .fade-in-section {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+      visibility: hidden;
+    }
+    
+    .fade-in-section.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+      visibility: visible;
+    }
+    
+    /* HEADER & NAVIGATION */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background-color: rgba(10, 22, 40, 0.8);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-glass);
+      transition: var(--transition-smooth);
+    }
+    
+    header.scrolled {
+      padding: 0.35rem 0;
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    }
+    
+    .nav-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 70px;
+    }
+    
+    .logo-area {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .logo-helix {
+      color: var(--accent-green);
+      animation: spin-slow 15s linear infinite;
+    }
+    
+    @keyframes spin-slow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .logo-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    
+    .logo-subtitle {
+      font-size: 0.65rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.75rem;
+      list-style: none;
+    }
+    
+    .nav-links a {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      transition: var(--transition-smooth);
+      position: relative;
+    }
+    
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      width: 0;
+      height: 2px;
+      bottom: -4px;
+      left: 0;
+      background-color: var(--accent-green);
+      transition: var(--transition-smooth);
+    }
+    
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+    
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+    
+    .btn-settings {
+      background: none;
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      padding: 0.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition-smooth);
+    }
+    
+    .btn-settings:hover {
+      color: var(--text-primary);
+      background-color: var(--surface-light);
+      border-color: rgba(255, 255, 255, 0.15);
+    }
+    
+    /* MOBILE NAVIGATION */
+    .mobile-menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+    
+    /* SETTINGS DRAWER */
+    .settings-drawer {
+      position: fixed;
+      top: 71px;
+      left: 0;
+      right: 0;
+      background-color: var(--surface-color);
+      border-bottom: 1px solid var(--border-glass);
+      z-index: 999;
+      transform: translateY(-110%);
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+    
+    .settings-drawer.open {
+      transform: translateY(0);
+    }
+    
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      padding: 2rem 0;
+    }
+    
+    .settings-field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .settings-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .settings-input {
+      width: 100%;
+      background-color: var(--surface-light);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      transition: var(--transition-smooth);
+    }
+    
+    .settings-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 2px var(--accent-glow-blue);
+    }
+    
+    .settings-note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    
+    .settings-toggle-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background-color: rgba(255,255,255,0.02);
+      border: 1px dashed var(--border-glass);
+      padding: 1rem;
+      border-radius: 8px;
+    }
+    
+    /* Toggle switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 26px;
+    }
+    
+    .switch input { 
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--surface-light);
+      transition: .4s;
+      border-radius: 34px;
+      border: 1px solid var(--border-glass);
+    }
+    
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: var(--text-secondary);
+      transition: .4s;
+      border-radius: 50%;
+    }
+    
+    input:checked + .slider {
+      background-color: rgba(34, 197, 94, 0.2);
+      border-color: var(--accent-green);
+    }
+    
+    input:checked + .slider:before {
+      transform: translateX(24px);
+      background-color: var(--accent-green);
+    }
+    
+    /* HERO SECTION */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      padding-top: 100px;
+      display: flex;
+      align-items: center;
+      background: radial-gradient(circle at 10% 20%, rgba(10, 22, 40, 0.45) 0%, rgba(5, 11, 20, 0.95) 85%);
+      overflow: hidden;
+    }
+    
+    .hero::before {
+      content: '';
+      position: absolute;
+      top: -10%;
+      right: -10%;
+      width: 50%;
+      height: 50%;
+      background: radial-gradient(circle, rgba(34, 197, 94, 0.07) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 3rem;
+      align-items: center;
+    }
+    
+    .hero-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    
+    .hero-dept {
+      color: var(--accent-green);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .hero-title {
+      font-size: 3.5rem;
+      font-weight: 850;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    
+    .hero-title span {
+      background: linear-gradient(135deg, #ffffff 40%, var(--accent-green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    
+    .hero-subtitle {
+      font-size: 1.2rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      font-weight: 400;
+      max-width: 600px;
+    }
+    
+    .hero-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+    
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.75rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    
+    .btn-primary {
+      background-color: var(--accent-green);
+      color: #000;
+      border: none;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+    }
+    
+    .btn-primary:hover {
+      background-color: #16a34a;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(34, 197, 94, 0.5);
+    }
+    
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+    }
+    
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.15);
+      transform: translateY(-2px);
+    }
+    
+    .hero-visual {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .dna-animation-wrapper {
+      width: 100%;
+      height: 400px;
+      border-radius: 16px;
+      background: radial-gradient(circle, rgba(17, 34, 64, 0.2) 0%, transparent 70%);
+      border: 1px solid rgba(255,255,255,0.02);
+      backdrop-filter: blur(4px);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    #dna-canvas-svg {
+      width: 100%;
+      height: 100%;
+    }
+    
+    /* SECTIONS */
+    section {
+      padding: 90px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+    
+    /* ABOUT THE PROJECT */
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 4rem;
+      align-items: center;
+    }
+    
+    .about-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    
+    .about-card {
+      background-color: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      padding: 1.75rem;
+      border-radius: 12px;
+      transition: var(--transition-smooth);
+    }
+    
+    .about-card:hover {
+      border-color: rgba(34, 197, 94, 0.3);
+      transform: translateX(5px);
+    }
+    
+    .about-card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-primary);
+    }
+    
+    .about-card-title i {
+      color: var(--accent-green);
+    }
+    
+    .about-card-text {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+    
+    .mechanism-visual-box {
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 1.5rem;
+      background: radial-gradient(circle at top right, rgba(17, 34, 64, 0.3), transparent);
+      box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+    }
+    
+    .mechanism-caption {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 1rem;
+    }
+    
+    .crispr-svg-container {
+      width: 100%;
+      height: 300px;
+    }
+    
+    .crispr-cas9 {
+      fill: rgba(17, 34, 64, 0.8);
+      stroke: var(--surface-light);
+      stroke-width: 2;
+      transition: var(--transition-smooth);
+    }
+    
+    .crispr-cas9:hover {
+      fill: rgba(34, 197, 94, 0.05);
+      stroke: var(--accent-green);
+    }
+    
+    .dna-strand {
+      stroke-width: 3;
+      fill: none;
+    }
+    
+    .dna-backbone-1 { stroke: #3b82f6; }
+    .dna-backbone-2 { stroke: #60a5fa; }
+    
+    .guide-rna {
+      stroke: #f43f5e;
+      stroke-width: 3;
+      stroke-dasharray: 4;
+      animation: pulse-rna 2.5s infinite ease-in-out;
+      fill: none;
+    }
+    
+    .cut-point {
+      fill: #ef4444;
+      animation: pulse-glow 1.5s infinite alternate;
+    }
+    
+    @keyframes pulse-rna {
+      0%, 100% { opacity: 0.7; stroke-width: 3; }
+      50% { opacity: 1; stroke-width: 4.5; }
+    }
+    
+    @keyframes pulse-glow {
+      0% { r: 4; opacity: 0.6; }
+      100% { r: 8; opacity: 1; }
+    }
+    
+    /* HOW IT WORKS */
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+    }
+    
+    .step-card {
+      background-color: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 2.25rem 1.5rem;
+      position: relative;
+      transition: var(--transition-smooth);
+      height: 100%;
+    }
+    
+    .step-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(34, 197, 94, 0.25);
+      box-shadow: 0 10px 25px -10px rgba(34, 197, 94, 0.1);
+    }
+    
+    .step-num {
+      position: absolute;
+      top: -15px;
+      left: 1.5rem;
+      background-color: var(--accent-green);
+      color: #000;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+      box-shadow: 0 4px 10px rgba(34, 197, 94, 0.4);
+    }
+    
+    .step-icon-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      background-color: var(--surface-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-green);
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--border-glass);
+    }
+    
+    .step-title {
+      font-size: 1.15rem;
+      font-weight: 750;
+      margin-bottom: 0.75rem;
+    }
+    
+    .step-desc {
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    
+    /* RISK LEVELS */
+    .risk-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+    }
+    
+    .risk-card {
+      background-color: var(--surface-glass);
+      border-radius: 12px;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      transition: var(--transition-smooth);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .risk-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+    
+    .risk-card-low::before { background-color: var(--low-color); }
+    .risk-card-med::before { background-color: var(--medium-color); }
+    .risk-card-high::before { background-color: var(--high-color); }
+    .risk-card-crit::before { background-color: var(--critical-color); }
+    
+    .risk-card-low { border: 1px solid rgba(34, 197, 94, 0.08); }
+    .risk-card-med { border: 1px solid rgba(234, 179, 8, 0.08); }
+    .risk-card-high { border: 1px solid rgba(249, 115, 22, 0.08); }
+    .risk-card-crit { border: 1px solid rgba(239, 68, 68, 0.08); }
+    
+    .risk-card-low:hover { border-color: var(--low-color); box-shadow: 0 10px 25px -10px rgba(34, 197, 94, 0.15); }
+    .risk-card-med:hover { border-color: var(--medium-color); box-shadow: 0 10px 25px -10px rgba(234, 179, 8, 0.15); }
+    .risk-card-high:hover { border-color: var(--high-color); box-shadow: 0 10px 25px -10px rgba(249, 115, 22, 0.15); }
+    .risk-card-crit:hover { border-color: var(--critical-color); box-shadow: 0 10px 25px -10px rgba(239, 68, 68, 0.15); }
+    
+    .risk-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .risk-card-name {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    
+    .risk-card-bsl {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background-color: var(--surface-light);
+      border: 1px solid var(--border-glass);
+    }
+    
+    .risk-card-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    
+    .risk-card-features {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-glass);
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    
+    .risk-card-feature {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .risk-card-low i { color: var(--low-color); }
+    .risk-card-med i { color: var(--medium-color); }
+    .risk-card-high i { color: var(--high-color); }
+    .risk-card-crit i { color: var(--critical-color); }
+    
+    /* ANALYZER GRID LAYOUT */
+    .analyzer-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+    
+    .analyzer-form-card {
+      background-color: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      padding: 2.5rem 2rem;
+      border-radius: 16px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+    
+    .analyzer-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .form-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .form-label i {
+      color: var(--accent-green);
+      width: 14px;
+      height: 14px;
+    }
+    
+    .form-select {
+      background-color: var(--surface-light);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      transition: var(--transition-smooth);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1rem center;
+      background-size: 1rem;
+      padding-right: 2.5rem;
+    }
+    
+    /* BLUE HIGHLIGHT WHEN SELECTED/FOCUSED */
+    .form-select:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px var(--accent-glow-blue);
+    }
+    
+    /* STYLE SELECTED OPTION STATE */
+    .form-select option:checked {
+      background-color: var(--surface-color);
+      color: var(--accent-green);
+    }
+    
+    .btn-analyze {
+      width: 100%;
+      padding: 1rem;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    /* RESULTS CARD */
+    .analyzer-results-card {
+      background-color: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      min-height: 600px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+    }
+    
+    /* Empty State */
+    .results-empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-grow: 1;
+      padding: 4rem 3rem;
+      text-align: center;
+      color: var(--text-muted);
+      gap: 1.5rem;
+    }
+    
+    .results-empty-icon {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    
+    .results-empty-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    
+    .results-empty-desc {
+      font-size: 0.95rem;
+      max-width: 350px;
+      line-height: 1.5;
+    }
+    
+    /* Loading State */
+    .results-loading-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-grow: 1;
+      padding: 3rem;
+      text-align: center;
+      gap: 2rem;
+    }
+    
+    .loading-pulse-ring {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 3px solid rgba(34, 197, 94, 0.1);
+      border-top-color: var(--accent-green);
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    .loading-status-text {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--accent-green);
+      height: 20px;
+    }
+    
+    /* Structured Report Dashboard */
+    .results-dashboard {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      animation: fade-in 0.4s ease-out forwards;
+    }
+    
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .dashboard-header {
+      padding: 1.5rem 2rem;
+      background-color: var(--surface-light);
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    .dashboard-title-area {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    
+    .dashboard-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+    
+    .dashboard-source {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    .dashboard-source span { color: var(--accent-green); }
+    .dashboard-source-sim span { color: var(--medium-color); }
+    
+    .report-body {
+      padding: 2rem;
+      overflow-y: auto;
+      max-height: 520px;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+    
+    /* Structured Report Section cards */
+    .report-section {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+    
+    .report-section:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+    
+    .report-section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--accent-green);
+    }
+    
+    .report-section-content {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    
+    .report-bullet-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      list-style: none;
+      margin-top: 0.25rem;
+    }
+    
+    .report-bullet-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+    
+    .report-bullet-item i {
+      color: var(--accent-green);
+      flex-shrink: 0;
+      margin-top: 4px;
+      width: 14px;
+      height: 14px;
+    }
+    
+    .report-bullet-item.red-flag i {
+      color: var(--critical-color);
+    }
+    
+    .results-actions {
+      padding: 1.25rem 2rem;
+      border-top: 1px solid var(--border-glass);
+      background-color: rgba(0,0,0,0.25);
+      display: flex;
+      gap: 1rem;
+    }
+    
+    .btn-action {
+      flex-grow: 1;
+      padding: 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+    }
+    
+    .api-error-alert {
+      display: none;
+      background-color: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      padding: 1rem;
+      border-radius: 8px;
+      margin: 1.5rem;
+      font-size: 0.85rem;
+      color: #fca5a5;
+    }
+    
+    .api-error-header {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+    
+    /* CASE STUDIES */
+    .cases-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+    
+    .case-card {
+      background-color: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: var(--transition-smooth);
+    }
+    
+    .case-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(255,255,255,0.15);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.4);
+    }
+    
+    .case-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      background-color: rgba(255,255,255,0.01);
+    }
+    
+    .case-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+    
+    .case-meta {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    
+    .case-body {
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      flex-grow: 1;
+    }
+    
+    .case-desc {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    
+    .case-badge-row {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .case-label {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    
+    /* GUIDELINES DIRECTORY */
+    .guidelines-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+    
+    .guide-card {
+      background-color: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 2rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      transition: var(--transition-smooth);
+    }
+    
+    .guide-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(34, 197, 94, 0.2);
+    }
+    
+    .guide-icon-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      background-color: var(--surface-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #3b82f6;
+      border: 1px solid var(--border-glass);
+    }
+    
+    .guide-name {
+      font-size: 1.1rem;
+      font-weight: 750;
+      line-height: 1.4;
+    }
+    
+    .guide-description {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      flex-grow: 1;
+    }
+    
+    .btn-guide {
+      width: 100%;
+      text-align: center;
+      padding: 0.65rem;
+      font-size: 0.85rem;
+      border: 1px solid var(--border-glass);
+      border-radius: 6px;
+      font-weight: 600;
+      background-color: rgba(255,255,255,0.01);
+      transition: var(--transition-smooth);
+    }
+    
+    .btn-guide:hover {
+      background-color: var(--surface-light);
+      border-color: rgba(255, 255, 255, 0.15);
+      color: var(--text-primary);
+    }
+    
+    /* ACADEMIC BRANDING HEADER CARD */
+    .academic-header-card {
+      background-color: var(--surface-glass);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 2.5rem;
+      margin-bottom: 3rem;
+      display: flex;
+      align-items: center;
+      gap: 2.5rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    
+    .rvce-logo-shield {
+      width: 85px;
+      height: 85px;
+      background-color: var(--surface-light);
+      border: 2px solid var(--accent-green);
+      border-radius: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-shrink: 0;
+      color: var(--accent-green);
+    }
+    
+    .academic-course-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .academic-dept-name {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    
+    .academic-college-name {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    
+    .academic-metadata-row {
+      display: flex;
+      gap: 1.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+    
+    .academic-metadata-item {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    
+    .academic-metadata-item i {
+      color: var(--accent-green);
+      width: 14px;
+      height: 14px;
+    }
+    
+    /* FOOTER */
+    footer {
+      background-color: #030710;
+      border-top: 1px solid var(--border-glass);
+      padding: 4rem 0 2rem 0;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 4rem;
+      margin-bottom: 3rem;
+    }
+    
+    .footer-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .footer-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    
+    .footer-desc {
+      line-height: 1.5;
+      max-width: 500px;
+    }
+    
+    .footer-disclaimer {
+      font-size: 0.75rem;
+      background-color: rgba(239, 68, 68, 0.02);
+      border: 1px dashed rgba(239, 68, 68, 0.1);
+      padding: 1rem;
+      border-radius: 8px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    
+    .footer-disclaimer span {
+      color: var(--critical-color);
+      font-weight: 700;
+    }
+    
+    .footer-links-area {
+      display: flex;
+      justify-content: flex-end;
+      gap: 4rem;
+    }
+    
+    .footer-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .footer-col-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+    
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      list-style: none;
+    }
+    
+    .footer-links a {
+      transition: var(--transition-smooth);
+    }
+    
+    .footer-links a:hover {
+      color: var(--text-primary);
+    }
+    
+    .footer-bottom {
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.03);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    
+    /* RESPONSIVE LAYOUTS */
+    @media (max-width: 1024px) {
+      .hero-title { font-size: 2.75rem; }
+      .about-grid { grid-template-columns: 1fr; gap: 3rem; }
+      .analyzer-layout { grid-template-columns: 1fr; gap: 3rem; }
+      .how-grid { grid-template-columns: repeat(2, 1fr); gap: 2rem; }
+      .risk-grid { grid-template-columns: repeat(2, 1fr); gap: 2rem; }
+      .cases-grid { grid-template-columns: 1fr; gap: 2rem; }
+      .guidelines-grid { grid-template-columns: 1fr; gap: 2rem; }
+      .footer-grid { grid-template-columns: 1fr; gap: 3rem; }
+      .footer-links-area { justify-content: flex-start; }
+    }
+    
+    @media (max-width: 768px) {
+      .nav-links {
+        display: none;
+      }
+      .mobile-menu-toggle {
+        display: block;
+      }
+      .hero-grid { grid-template-columns: 1fr; gap: 2.5rem; }
+      .hero-visual { order: -1; }
+      .dna-animation-wrapper { height: 250px; }
+      .section-title { font-size: 1.8rem; }
+      .academic-header-card { flex-direction: column; text-align: center; gap: 1.5rem; }
+      .rvce-logo-shield { margin: 0 auto; }
+      .academic-metadata-row { justify-content: center; flex-wrap: wrap; }
+      .footer-bottom { flex-direction: column; gap: 1rem; text-align: center; }
+    }
+    
+    @media (max-width: 576px) {
+      .how-grid { grid-template-columns: 1fr; }
+      .risk-grid { grid-template-columns: 1fr; }
+      .hero-title { font-size: 2.25rem; }
+      .hero-actions { flex-direction: column; }
+    }
+    
+    .visualizer-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+    }
+    .visualizer-card {
+      transition: var(--transition-smooth);
+    }
+    .visualizer-card:hover {
+      border-color: var(--accent-green) !important;
+      transform: translateY(-5px);
+    }
+    @media (max-width: 992px) {
+      .visualizer-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+      }
+    }
+    @media (max-width: 768px) {
+      .visualizer-grid {
+        grid-template-columns: 1fr !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header id="main-header">
+    <div class="container nav-container">
+      <div class="logo-area">
+        <div class="logo-helix">
+          <i data-lucide="dna" style="width: 28px; height: 28px;"></i>
+        </div>
+        <div class="logo-text">
+          <span class="logo-title">CRISPRSafe</span>
+          <span class="logo-subtitle">DEPT. OF EEE, RVCE</span>
+        </div>
+      </div>
+      
+      <ul class="nav-links">
+        <li><a href="#hero">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#how-it-works">Process</a></li>
+        <li><a href="#risk-levels">Risk Matrix</a></li>
+        <li><a href="#analyzer">Analyzer</a></li>
+        <li><a href="#cases">Case Studies</a></li>
+      </ul>
+      
+      <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <button class="btn-settings" id="toggle-settings" title="API Settings">
+          <i data-lucide="settings" style="width: 18px; height: 18px;"></i>
+        </button>
+        <button class="mobile-menu-toggle" id="menu-toggle">
+          <i data-lucide="menu"></i>
+        </button>
+      </div>
+    </div>
+    
+    <!-- SETTINGS DRAWER -->
+    <div class="settings-drawer" id="settings-panel">
+      <div class="container">
+        <div class="settings-grid">
+          <div class="settings-field">
+            <label class="settings-label" for="api-key-input">
+              <i data-lucide="key" style="width: 14px; height: 14px;"></i>
+              Anthropic API Key
+            </label>
+            <input type="password" id="api-key-input" class="settings-input" placeholder="sk-ant-...">
+            <p class="settings-note">
+              Provide your API Key to perform live, real-time reviews using Claude 3.5 Sonnet. The key is securely preserved client-side in browser memory.
+            </p>
+          </div>
+          
+          <div class="settings-field">
+            <div class="settings-toggle-container">
+              <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <span class="settings-label" style="font-size: 0.9rem;">
+                  <i data-lucide="shield-check" style="color: var(--accent-green); width: 16px; height: 16px;"></i>
+                  Simulation Fallback Mode
+                </span>
+                <span style="font-size: 0.75rem; color: var(--text-muted);">
+                  Simulate precise biological reports offline when API Key is absent or fails.
+                </span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="simulator-toggle" checked>
+                <span class="slider"></span>
+              </label>
+            </div>
+            <p class="settings-note" style="margin-top: 0.5rem;">
+              When enabled, a rules-based analysis algorithm executes instantly, avoiding network overhead. Recommend for testing configurations.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="hero" id="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <div class="hero-dept">
+          <i data-lucide="graduation-cap" style="width: 16px; height: 16px;"></i>
+          DEPT. OF EEE, RVCE
+        </div>
+        <h1 class="hero-title">
+          <span>CRISPR Biosafety</span><br>Risk Analyzer
+        </h1>
+        <p class="hero-subtitle">
+          An AI-powered system designed to analyze recombinant experiment variables and forecast safety containment bounds, protecting laboratory workflows from breach corridors.
+        </p>
+        <div class="hero-actions">
+          <a href="#analyzer" class="btn btn-primary">
+            <i data-lucide="activity" style="width: 16px; height: 16px;"></i>
+            Try the Analyzer
+          </a>
+          <a href="#about" class="btn btn-secondary">
+            Learn More
+            <i data-lucide="arrow-down" style="width: 16px; height: 16px;"></i>
+          </a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="dna-animation-wrapper">
+          <svg id="dna-canvas-svg" viewBox="0 0 400 400">
+            <!-- DNA helix elements rendered by JS -->
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT THE PROJECT -->
+  <section class="about" id="about">
+    <div class="container">
+      <h2 class="section-title">About the <span>Project</span></h2>
+      <p class="section-subtitle">Systems engineering approach matching genetic edit factors with biosafety compliance models.</p>
+      
+      <div class="about-grid">
+        <div class="about-cards">
+          <div class="about-card fade-in-section">
+            <h3 class="about-card-title">
+              <i data-lucide="dna"></i>
+              What is CRISPR-Cas9?
+            </h3>
+            <p class="about-card-text">
+              CRISPR-Cas9 operates as a targeted nuclease mechanism, utilizing a customizable guide RNA (gRNA) sequence to navigate genomes and induce site-specific double-strand breaks for editing.
+            </p>
+          </div>
+          
+          <div class="about-card fade-in-section">
+            <h3 class="about-card-title">
+              <i data-lucide="shield-alert"></i>
+              Why Biosafety Matters
+            </h3>
+            <p class="about-card-text">
+              Target modification of biological entities creates potential vectors for ecological release, transmissible off-target mutations, or genetic drive loops, requiring strict containment reviews.
+            </p>
+          </div>
+          
+          <div class="about-card fade-in-section">
+            <h3 class="about-card-title">
+              <i data-lucide="cpu"></i>
+              The Mitigation Engine
+            </h3>
+            <p class="about-card-text">
+              Our analyzer maps Target Organisms, Edit Pathways, and Delivery Methods to predict breach parameters and specify containment protocols in real time.
+            </p>
+          </div>
+        </div>
+        
+        <div class="mechanism-visual-box fade-in-section">
+          <h3 class="about-card-title" style="margin-bottom: 1.5rem; justify-content: center;">
+            <i data-lucide="git-pull-request"></i>
+            CRISPR-Cas9 Mechanism
+          </h3>
+          <div class="crispr-svg-container">
+            <svg viewBox="0 0 400 300" width="100%" height="100%">
+              <!-- Nuclease / Cas9 nuclease background -->
+              <path class="crispr-cas9" d="M100 150 C100 80, 300 80, 300 150 C300 220, 100 220, 100 150 Z" />
+              
+              <!-- DNA Strand 1 (Blue) -->
+              <path class="dna-strand dna-backbone-1" d="M30 130 Q120 130 150 100 T250 200 T370 170" />
+              <!-- DNA Strand 2 (Light Blue) -->
+              <path class="dna-strand dna-backbone-2" d="M30 170 Q120 170 150 200 T250 100 T370 130" />
+              
+              <!-- Guide RNA (Red) -->
+              <path class="guide-rna" d="M140 100 Q180 100 200 120 T260 120" />
+              
+              <!-- Cleavage site indicator -->
+              <line x1="200" y1="90" x2="200" y2="210" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 2" />
+              <circle class="cut-point" cx="200" cy="150" r="6" />
+              
+              <!-- Labels -->
+              <text x="70" y="70" fill="var(--text-secondary)" font-size="11" font-family="var(--font-sans)">Cas9 Nuclease Enzyme</text>
+              <text x="30" y="220" fill="#3b82f6" font-size="11" font-family="var(--font-sans)">Target DNA</text>
+              <text x="230" y="70" fill="#f43f5e" font-size="11" font-family="var(--font-sans)">guide RNA (gRNA)</text>
+              <text x="215" y="153" fill="#ef4444" font-size="10" font-weight="bold" font-family="var(--font-mono)">CUT</text>
+            </svg>
+          </div>
+          <p class="mechanism-caption">Guide RNA (gRNA) localizes Cas9 endonuclease to DNA coordinates to cleave complementary strands.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="how" id="how-it-works">
+    <div class="container">
+      <h2 class="section-title">How <span>It Works</span></h2>
+      <p class="section-subtitle">Four steps to determine, classify, and mitigate biosafety breaches in biological editing.</p>
+      
+      <div class="how-grid">
+        <div class="step-card fade-in-section">
+          <div class="step-num">1</div>
+          <div class="step-icon-box">
+            <i data-lucide="sliders-horizontal" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3 class="step-title">Enter Parameters</h3>
+          <p class="step-desc">Configure the dropdown fields with parameters corresponding to your proposed genome modifications.</p>
+        </div>
+        
+        <div class="step-card fade-in-section">
+          <div class="step-num">2</div>
+          <div class="step-icon-box">
+            <i data-lucide="cpu" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3 class="step-title">AI Engine Analysis</h3>
+          <p class="step-desc">The database cross-references the edit profile with pathogen registries and biosafety standards.</p>
+        </div>
+        
+        <div class="step-card fade-in-section">
+          <div class="step-num">3</div>
+          <div class="step-icon-box">
+            <i data-lucide="shield-alert" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3 class="step-title">Get Risk Score</h3>
+          <p class="step-desc">Get an overall risk classification (Low, Medium, High, Critical) containing engineering suggestions.</p>
+        </div>
+        
+        <div class="step-card fade-in-section">
+          <div class="step-num">4</div>
+          <div class="step-icon-box">
+            <i data-lucide="clipboard-check" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3 class="step-title">Apply Protocols</h3>
+          <p class="step-desc">Incorporate the required WHO/CDC guidelines and print the generated document for institutional records.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RISK LEVELS EXPLAINED -->
+  <section class="risks" id="risk-levels">
+    <div class="container">
+      <h2 class="section-title">Risk Levels <span>Explained</span></h2>
+      <p class="section-subtitle">Containment classifications matching laboratory physical barriers to experiment severity.</p>
+      
+      <div class="risk-grid">
+        <!-- LOW -->
+        <div class="risk-card risk-card-low fade-in-section">
+          <div class="risk-card-header">
+            <h3 class="risk-card-name" style="color: var(--low-color);">Low Risk</h3>
+            <span class="risk-card-bsl">BSL-1</span>
+          </div>
+          <p class="risk-card-desc">
+            No known consistent pathogen capability in healthy human adults. Basic knockout editing in well-characterized plant or insect hosts.
+          </p>
+          <div class="risk-card-features">
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>Basic lab coat & gloves</span>
+            </div>
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>Open bench work permitted</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- MEDIUM -->
+        <div class="risk-card risk-card-med fade-in-section">
+          <div class="risk-card-header">
+            <h3 class="risk-card-name" style="color: var(--medium-color);">Medium Risk</h3>
+            <span class="risk-card-bsl">BSL-2</span>
+          </div>
+          <p class="risk-card-desc">
+            Moderate individual risk. Edits to human cell cultures, model mammals, or non-integrating viral vectors. Focus on containment of aerosols.
+          </p>
+          <div class="risk-card-features">
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>Class II Biosafety Cabinet</span>
+            </div>
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>Biohazard hazard warnings</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- HIGH -->
+        <div class="risk-card risk-card-high fade-in-section">
+          <div class="risk-card-header">
+            <h3 class="risk-card-name" style="color: var(--high-color);">High Risk</h3>
+            <span class="risk-card-bsl">BSL-3</span>
+          </div>
+          <p class="risk-card-desc">
+            Serious respiratory transmissibility threat. Edits involving multiplexed target manipulation of selective agents or environmental release profiles.
+          </p>
+          <div class="risk-card-features">
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>Negative directional air flow</span>
+            </div>
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>HEPA exhaust air filtration</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- CRITICAL -->
+        <div class="risk-card risk-card-crit fade-in-section">
+          <div class="risk-card-header">
+            <h3 class="risk-card-name" style="color: var(--critical-color);">Critical Risk</h3>
+            <span class="risk-card-bsl">BSL-4</span>
+          </div>
+          <p class="risk-card-desc">
+            Lethal, highly contagious pathogens with no vaccine/therapeutic. Work on human germlines or self-replicating vector gene drives.
+          </p>
+          <div class="risk-card-features">
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>Positive-pressure suit lab</span>
+            </div>
+            <div class="risk-card-feature">
+              <i data-lucide="check-circle-2"></i>
+              <span>Full airlock sterilization</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOLECULAR VISUALIZATION LAB -->
+  <section class="molecular-lab" id="molecular-lab" style="background-color: #0d1f35;">
+    <div class="container">
+      <h2 class="section-title">Molecular <span>Visualization Lab</span></h2>
+      <p class="section-subtitle">Interactive 3D models of the CRISPR mechanism</p>
+      
+      <div class="visualizer-grid">
+        
+        <!-- Model 1 Card -->
+        <div class="visualizer-card" style="background-color: var(--surface-color); border: 1px solid var(--border-glass); border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+          <div style="width: 100%;">
+            <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.25rem;">DNA Double Helix</h3>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">Target genome — site of CRISPR editing</span>
+          </div>
+          
+          <!-- Canvas Wrapper -->
+          <div class="canvas-wrapper" style="width: 100%; height: 400px; position: relative; cursor: grab; background: radial-gradient(circle, rgba(17, 34, 64, 0.15), transparent 75%); border-radius: 12px; border: 1px solid rgba(255,255,255,0.02); overflow: hidden;">
+            <canvas id="canvas-dna" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div style="position: absolute; bottom: 10px; left: 0; right: 0; pointer-events: none; font-size: 0.75rem; color: var(--text-muted);">
+              Click and drag to rotate
+            </div>
+          </div>
+          
+          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; padding-top: 0.5rem; border-top: 1px solid var(--border-glass); width: 100%;">
+            4 nucleotide bases &bull; Double helix structure &bull; Target site for guide RNA
+          </p>
+        </div>
+        
+        <!-- Model 2 Card -->
+        <div class="visualizer-card" style="background-color: var(--surface-color); border: 1px solid var(--border-glass); border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+          <div style="width: 100%;">
+            <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.25rem;">Cas9 Protein</h3>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">The molecular scissors that cuts DNA</span>
+          </div>
+          
+          <!-- Canvas Wrapper -->
+          <div class="canvas-wrapper" style="width: 100%; height: 400px; position: relative; cursor: grab; background: radial-gradient(circle, rgba(17, 34, 64, 0.15), transparent 75%); border-radius: 12px; border: 1px solid rgba(255,255,255,0.02); overflow: hidden;">
+            <canvas id="canvas-cas9" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div style="position: absolute; bottom: 10px; left: 0; right: 0; pointer-events: none; font-size: 0.75rem; color: var(--text-muted);">
+              Click and drag to rotate
+            </div>
+          </div>
+          
+          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; padding-top: 0.5rem; border-top: 1px solid var(--border-glass); width: 100%;">
+            1368 amino acids &bull; 2 cutting domains (RuvC + HNH) &bull; Guided by 20nt sgRNA
+          </p>
+        </div>
+        
+        <!-- Model 3 Card -->
+        <div class="visualizer-card" style="background-color: var(--surface-color); border: 1px solid var(--border-glass); border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+          <div style="width: 100%;">
+            <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 0.25rem;">Gene Manipulation</h3>
+            <span style="font-size: 0.85rem; color: var(--text-secondary);">CRISPR cut, delete and insert mechanism</span>
+          </div>
+          
+          <!-- Canvas Wrapper -->
+          <div class="canvas-wrapper" style="width: 100%; height: 400px; position: relative; cursor: grab; background: radial-gradient(circle, rgba(17, 34, 64, 0.15), transparent 75%); border-radius: 12px; border: 1px solid rgba(255,255,255,0.02); overflow: hidden;">
+            <canvas id="canvas-manipulation" style="width: 100%; height: 100%; display: block;"></canvas>
+            <div style="position: absolute; bottom: 10px; left: 0; right: 0; pointer-events: none; font-size: 0.75rem; color: var(--text-muted);">
+              Click and drag to rotate
+            </div>
+          </div>
+          
+          <!-- Progress Indicator -->
+          <div class="manipulation-progress" style="display: flex; gap: 0.25rem; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); justify-content: center; width: 100%; padding: 0.25rem 0;">
+            <span id="stage-targeting" style="transition: color 0.3s;">[Targeting]</span> &rarr;
+            <span id="stage-binding" style="transition: color 0.3s;">[Binding]</span> &rarr;
+            <span id="stage-cutting" style="transition: color 0.3s;">[Cutting]</span> &rarr;
+            <span id="stage-inserting" style="transition: color 0.3s;">[Inserting]</span> &rarr;
+            <span id="stage-repair" style="transition: color 0.3s;">[Repair]</span>
+          </div>
+          
+          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.4; padding-top: 0.5rem; border-top: 1px solid var(--border-glass); width: 100%;">
+            Cut efficiency &gt;90% &bull; HDR / NHEJ repair pathways &bull; Basis of all CRISPR therapies
+          </p>
+        </div>
+        
+      </div>
+    </div>
+  </section>
+
+  <!-- THE ANALYZER TOOL (EMBEDDED) -->
+  <section class="analyzer" id="analyzer">
+    <div class="container">
+      <h2 class="section-title">Risk <span>Analyzer Tool</span></h2>
+      <p class="section-subtitle">Input your biological design variables to evaluate potential breach risks.</p>
+      
+      <div class="analyzer-layout">
+        <!-- Form Column -->
+        <div class="analyzer-form-card">
+          <form class="analyzer-form" id="biosafety-form">
+            <!-- 1. TARGET ORGANISM -->
+            <div class="form-group">
+              <label class="form-label" for="target-organism">
+                <i data-lucide="sprout"></i> 1. Target Organism
+              </label>
+              <select id="target-organism" class="form-select" required>
+                <option value="" disabled selected>Select Target Organism</option>
+                <option value="plant">Plant Model (e.g. Arabidopsis, Crop Models)</option>
+                <option value="mammal">Model Mammal (e.g. Mice, Rats)</option>
+                <option value="microorganism">Microorganism (Bacteria/Yeast/Non-pathogenic Virus)</option>
+                <option value="primate">Non-human Primate / Large Animals</option>
+                <option value="human">Human Cells / Embryonic Germline</option>
+                <option value="genedrive">Invasive Target Species (Gene Drive Vectors - e.g. Mosquito)</option>
+                <option value="aquatic">Aquatic Organism (Fish, Algae, Marine species)</option>
+                <option value="pathogen">Pathogenic Virus / Select Agent</option>
+                <option value="synthetic">Synthetic / Minimal Genome Organism</option>
+                <option value="insect">Insect Model (e.g. Drosophila)</option>
+              </select>
+            </div>
+            
+            <!-- 2. TYPE OF EDIT -->
+            <div class="form-group">
+              <label class="form-label" for="edit-type">
+                <i data-lucide="scissors"></i> 2. Type of Edit
+              </label>
+              <select id="edit-type" class="form-select" required>
+                <option value="" disabled selected>Select Type of Edit</option>
+                <option value="knockout">Gene Knockout (Loss of Function)</option>
+                <option value="base_prime">Base / Prime Editing (Single Nucleotide Precision)</option>
+                <option value="knockin">Gene Knock-in (Gain of Function / Transgene Expression)</option>
+                <option value="genedrive">Gene Drive System (Autonomous self-propagating modification)</option>
+                <option value="epigenome">Epigenome Editing (No DNA sequence change)</option>
+                <option value="deletion">Large Genomic Deletion / Chromosomal Rearrangement</option>
+                <option value="multiplexed">Multiplexed Editing (Multiple simultaneous targets)</option>
+                <option value="crispr_ai">CRISPRa / CRISPRi (Gene activation or inhibition)</option>
+              </select>
+            </div>
+            
+            <!-- 3. DELIVERY METHOD -->
+            <div class="form-group">
+              <label class="form-label" for="delivery-method">
+                <i data-lucide="syringe"></i> 3. Delivery Method
+              </label>
+              <select id="delivery-method" class="form-select" required>
+                <option value="" disabled selected>Select Delivery Method</option>
+                <option value="rnp">Ribonucleoprotein Complex (RNP - transient, low integration risk)</option>
+                <option value="plasmid">Plasmid DNA Transfection (transient/stable expression)</option>
+                <option value="viral_aav">Viral Vector: Adeno-Associated Virus (AAV - non-integrating)</option>
+                <option value="viral_lenti">Viral Vector: Lentivirus / Retrovirus (Stably integrating)</option>
+                <option value="lnp">Lipid Nanoparticle (LNP - mRNA delivery)</option>
+                <option value="electroporation">Electroporation / Nucleofection</option>
+                <option value="microinjection">Microinjection (embryo/oocyte direct delivery)</option>
+                <option value="exosome">Exosome-mediated delivery</option>
+              </select>
+            </div>
+            
+            <!-- 4. INTENDED USE / APPLICATION -->
+            <div class="form-group">
+              <label class="form-label" for="intended-use">
+                <i data-lucide="microscope"></i> 4. Intended Use / Application
+              </label>
+              <select id="intended-use" class="form-select" required>
+                <option value="" disabled selected>Select Intended Use</option>
+                <option value="basic">Basic Research (In Vitro Cell lines / Lab contained)</option>
+                <option value="agricultural">Agricultural (Field trials / Environmental Release)</option>
+                <option value="therapeutic_ex_vivo">Therapeutic Development (Ex Vivo Cell modification)</option>
+                <option value="therapeutic_in_vivo">Therapeutic Development (In Vivo Clinical trials)</option>
+                <option value="durc">Dual-Use Research of Concern (Gain-of-Function)</option>
+                <option value="vaccine">Vaccine / Antigen Development</option>
+                <option value="diagnostics">Diagnostics / Biosensor Development (SHERLOCK/DETECTR)</option>
+                <option value="industrial">Industrial Biotechnology (Biofuel, Enzyme production)</option>
+                <option value="conservation">Conservation Biology (Endangered species restoration)</option>
+              </select>
+            </div>
+            
+            <!-- 5. LAB CONTAINMENT LEVEL -->
+            <div class="form-group">
+              <label class="form-label" for="containment-level">
+                <i data-lucide="door-closed"></i> 5. Available Lab Containment Level
+              </label>
+              <select id="containment-level" class="form-select" required>
+                <option value="" disabled selected>Select Containment Level</option>
+                <option value="BSL-1">BSL-1 Facility (Standard general lab space)</option>
+                <option value="BSL-2">BSL-2 Facility (Restricted access, biosafety cabinets)</option>
+                <option value="BSL-3">BSL-3 Facility (Air filtration, controlled directional flow)</option>
+                <option value="BSL-4">BSL-4 Facility (Maximum security containment, suit lab)</option>
+                <option value="ABSL-1">ABSL-1 (Animal BSL-1 - standard animal housing)</option>
+                <option value="ABSL-2">ABSL-2 (Animal BSL-2 - restricted animal facility)</option>
+                <option value="ABSL-3">ABSL-3 (Animal BSL-3 - high containment animal lab)</option>
+                <option value="greenhouse">Contained greenhouse / growth chamber (plants)</option>
+              </select>
+            </div>
+            
+            <!-- 6. PPE & CONTAINMENT EQUIPMENT -->
+            <div class="form-group">
+              <label class="form-label" for="ppe-available">
+                <i data-lucide="shield"></i> 6. PPE & Containment Equipment
+              </label>
+              <select id="ppe-available" class="form-select" required>
+                <option value="" disabled selected>Select PPE & Equipment</option>
+                <option value="basic">Standard Lab PPE (Lab coat, safety glasses, gloves)</option>
+                <option value="bsc2">Standard PPE + Biosafety Cabinet Class II</option>
+                <option value="double_papr">Double Gloves + Eye Protection + PAPR (Respirator)</option>
+                <option value="full_suit">Positive Pressure Suit + Class III Glovebox Containment</option>
+                <option value="bsc1">Standard PPE + Class I BSC (Open front, basic suction)</option>
+                <option value="chemical_suit">Full Face Shield + Chemical Resistant Suit</option>
+                <option value="bioreactor">Standard PPE + Closed system bioreactor</option>
+                <option value="aerosol_enclosure">Standard PPE + Aerosol containment enclosure</option>
+              </select>
+            </div>
+            
+            <button type="submit" class="btn btn-primary btn-analyze">
+              <i data-lucide="play-circle"></i> Analyze Risk
+            </button>
+          </form>
+        </div>
+        
+        <!-- Results Column -->
+        <div class="analyzer-results-card">
+          <!-- Awaiting Parameters Placeholder (Shown initially) -->
+          <div class="results-empty-state" id="results-empty">
+            <div class="results-empty-icon">
+              <i data-lucide="activity" style="width: 36px; height: 36px; color: var(--text-muted);"></i>
+            </div>
+            <h3 class="results-empty-title">Awaiting Analysis Parameters</h3>
+            <p class="results-empty-desc">
+              Fill out the 6 experiment parameters on the left and click "Analyze Risk" to compile the biosafety containment profile.
+            </p>
+          </div>
+          
+          <!-- Loading State -->
+          <div class="results-loading-state" id="results-loading">
+            <div class="loading-pulse-ring"></div>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <h4 style="font-weight: 700;">Sequencing Parameters...</h4>
+              <div class="loading-status-text" id="loading-status">Constructing payload...</div>
+            </div>
+          </div>
+          
+          <!-- Active Results Dashboard -->
+          <div class="results-dashboard" id="results-dashboard">
+            <!-- Header -->
+            <div class="dashboard-header">
+              <div class="dashboard-title-area">
+                <span class="dashboard-title">CRISPR Biosafety Report</span>
+                <span class="dashboard-source" id="report-type-badge">
+                  <i data-lucide="cpu" style="width: 12px; height: 12px;"></i>
+                  <span>SIMULATED REPORT</span>
+                </span>
+              </div>
+              <span id="risk-pill" class="badge">Low Risk</span>
+            </div>
+            
+            <!-- Structured Report Area -->
+            <div class="report-body">
+              <!-- Summary -->
+              <div class="report-section">
+                <span class="report-section-header">🧬 Experiment Summary</span>
+                <div class="report-section-content" id="report-summary"></div>
+              </div>
+              
+              <!-- Containment level -->
+              <div class="report-section">
+                <span class="report-section-header">🔬 Recommended BSL Level</span>
+                <div class="report-section-content" id="report-rec-bsl" style="font-weight: 700; color: var(--text-primary);"></div>
+              </div>
+              
+              <!-- DURC -->
+              <div class="report-section">
+                <span class="report-section-header">🔴 DURC Flag</span>
+                <div class="report-section-content" id="report-durc"></div>
+              </div>
+              
+              <!-- Off-target -->
+              <div class="report-section">
+                <span class="report-section-header">✂️ Off-Target Risk</span>
+                <div class="report-section-content" id="report-offtarget" style="font-weight: 700;"></div>
+              </div>
+              
+              <!-- Ecological spread -->
+              <div class="report-section">
+                <span class="report-section-header">🌍 Ecological/Spread Risk</span>
+                <div class="report-section-content" id="report-eco-spread"></div>
+              </div>
+              
+              <!-- Protocols -->
+              <div class="report-section">
+                <span class="report-section-header">📋 Mandatory Safety Protocols</span>
+                <div class="report-section-content">
+                  <ul class="report-bullet-list" id="report-protocols"></ul>
+                </div>
+              </div>
+              
+              <!-- Red Flags -->
+              <div class="report-section" id="red-flags-container">
+                <span class="report-section-header" style="color: var(--critical-color);">🚨 Red Flags Detected</span>
+                <div class="report-section-content">
+                  <ul class="report-bullet-list" id="report-red-flags"></ul>
+                </div>
+              </div>
+              
+              <!-- Regulatory references -->
+              <div class="report-section">
+                <span class="report-section-header">📚 Regulatory References</span>
+                <div class="report-section-content">
+                  <ul class="report-bullet-list" id="report-regulatory"></ul>
+                </div>
+              </div>
+              
+              <!-- Ethics review -->
+              <div class="report-section">
+                <span class="report-section-header">🩺 Ethics Review Required</span>
+                <div class="report-section-content" id="report-ethics"></div>
+              </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="results-actions">
+              <button class="btn btn-secondary btn-action" id="btn-print">
+                <i data-lucide="printer" style="width: 14px; height: 14px;"></i> Export PDF
+              </button>
+              <button class="btn btn-primary btn-action" id="btn-reset">
+                New Analysis
+              </button>
+            </div>
+          </div>
+          
+          <!-- Live API Error Alert Banner -->
+          <div class="api-error-alert" id="api-error-box">
+            <div class="api-error-header">
+              <span>Claude API Connection Alert</span>
+              <button id="close-error" style="background: none; border: none; color: #fff; cursor: pointer;">&times;</button>
+            </div>
+            <p id="api-error-msg" style="margin-bottom: 0.5rem;"></p>
+            <p style="font-size: 0.75rem; color: var(--text-secondary);">
+              CORS limits prevent browser-direct fetch requests to Anthropic. Executing the high-fidelity offline simulation matrix fallback...
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CASE STUDIES -->
+  <section class="cases" id="cases">
+    <div class="container">
+      <h2 class="section-title">Real World <span>Case Studies</span></h2>
+      <p class="section-subtitle">Historic milestones showing biosafety risk levels and containment designs.</p>
+      
+      <div class="cases-grid">
+        <!-- He Jiankui -->
+        <div class="case-card fade-in-section">
+          <div class="case-header">
+            <h3 class="case-title">He Jiankui Embryo Editing</h3>
+            <span class="case-meta">2018</span>
+          </div>
+          <div class="case-body">
+            <p class="case-desc">
+              Modified CCR5 receptor locus in human germline embryos leading to live births. Done without institutional oversight, ethics approval, or sufficient pre-clinical off-target risk verification.
+            </p>
+            <div class="case-badge-row">
+              <span class="case-label">Risk Profile:</span>
+              <span class="badge badge-red">CRITICAL RISK</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Golden Rice -->
+        <div class="case-card fade-in-section">
+          <div class="case-header">
+            <h3 class="case-title">Golden Rice Biofortification</h3>
+            <span class="case-meta">Ongoing</span>
+          </div>
+          <div class="case-body">
+            <p class="case-desc">
+              Synthesized beta-carotene in plant models to address nutritional blind spots. Investigated under rigorous agricultural biosafety protocols to verify non-transference of genetics to wild relatives.
+            </p>
+            <div class="case-badge-row">
+              <span class="case-label">Risk Profile:</span>
+              <span class="badge badge-green">LOW RISK</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- CAR-T Cell -->
+        <div class="case-card fade-in-section">
+          <div class="case-header">
+            <h3 class="case-title">CAR-T Cell Cancer Therapy</h3>
+            <span class="case-meta">Clinical Use</span>
+          </div>
+          <div class="case-body">
+            <p class="case-desc">
+              Ex vivo edits to patient immunocytes using lentiviruses. Standard cell manipulations are contained in Class II BSC cabinets inside certified BSL-2 laboratories before reinfusion.
+            </p>
+            <div class="case-badge-row">
+              <span class="case-label">Risk Profile:</span>
+              <span class="badge badge-yellow">MEDIUM RISK</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BIOSAFETY GUIDELINES DIRECTORY -->
+  <section class="guidelines" id="guidelines">
+    <div class="container">
+      <h2 class="section-title">Biosafety <span>Guidelines</span></h2>
+      <p class="section-subtitle">Core references outlining biosafety engineering, physical barriers, and legal mandates.</p>
+      
+      <div class="guidelines-grid">
+        <!-- WHO -->
+        <div class="guide-card fade-in-section">
+          <div class="guide-icon-box">
+            <i data-lucide="globe" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3 class="guide-name">WHO Laboratory Biosafety Manual</h3>
+          <p class="guide-description">
+            4th Edition. Emphasizes custom risk-based biosafety programs instead of static classifications, requiring facility designers to adjust barriers based on specific biological activities.
+          </p>
+          <a href="https://www.who.int/publications/i/item/9789240011311" target="_blank" class="btn-guide">View Guideline</a>
+        </div>
+        
+        <!-- CDC -->
+        <div class="guide-card fade-in-section">
+          <div class="guide-icon-box">
+            <i data-lucide="shield-check" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3 class="guide-name">CDC Biosafety in Laboratories (BMBL)</h3>
+          <p class="guide-description">
+            6th Edition. Direct operational guidance for United States labs, specifying containment layouts, pressure control protocols, HEPA filter specs, and animal ABSL safety parameters.
+          </p>
+          <a href="https://www.cdc.gov/labs/bmbl.html" target="_blank" class="btn-guide">View Guideline</a>
+        </div>
+        
+        <!-- NIH -->
+        <div class="guide-card fade-in-section">
+          <div class="guide-icon-box">
+            <i data-lucide="file-text" style="width: 24px; height: 24px;"></i>
+          </div>
+          <h3 class="guide-name">NIH Guidelines for Recombinant DNA</h3>
+          <p class="guide-description">
+            Legal guidelines for recombinant genomes. Outlines required reporting structures, institutional biosafety committee (IBC) mandates, and specific research definitions.
+          </p>
+          <a href="https://osp.od.nih.gov/biotechnology/nih-guidelines/" target="_blank" class="btn-guide">View Guideline</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACADEMIC CREDIT & PROGRAM DETAILS -->
+  <section class="academic" id="academic">
+    <div class="container">
+      <div class="academic-header-card fade-in-section">
+        <div class="rvce-logo-shield">
+          <i data-lucide="zap" style="width: 44px; height: 44px;"></i>
+        </div>
+        <div class="academic-course-details">
+          <span class="academic-dept-name">DEPT. OF EEE, RVCE</span>
+          <span class="academic-college-name">RV College of Engineering, Bengaluru</span>
+          <div class="academic-metadata-row">
+            <div class="academic-metadata-item">
+              <i data-lucide="book-open"></i>
+              <span>Course: Undergraduate Biosafety Capstone</span>
+            </div>
+            <div class="academic-metadata-item">
+              <i data-lucide="calendar"></i>
+              <span>Academic Year: 2025-26</span>
+            </div>
+            <div class="academic-metadata-item">
+              <i data-lucide="award"></i>
+              <span>Project Title: CRISPR Biosafety Risk Analyzer</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <span class="footer-title">CRISPR Biosafety Risk Analyzer</span>
+          <p class="footer-desc">
+            An engineering capstone project addressing the mathematical modeling of biological containment corridors and biosafety threat structures.
+          </p>
+          <div class="footer-disclaimer">
+            <span>DISCLAIMER:</span> This website acts as an academic capstone submission for educational purposes. Any computed reports, containment ratings, and safety instructions are simulated recommendations and do not supersede certified Institutional Biosafety Committee (IBC) determinations.
+          </div>
+        </div>
+        
+        <div class="footer-links-area">
+          <div class="footer-column">
+            <span class="footer-col-title">Navigation</span>
+            <ul class="footer-links">
+              <li><a href="#hero">Home</a></li>
+              <li><a href="#about">About</a></li>
+              <li><a href="#analyzer">Analyzer</a></li>
+              <li><a href="#cases">Case Studies</a></li>
+            </ul>
+          </div>
+          
+          <div class="footer-column">
+            <span class="footer-col-title">References</span>
+            <ul class="footer-links">
+              <li><a href="https://www.who.int" target="_blank">WHO Website</a></li>
+              <li><a href="https://www.cdc.gov" target="_blank">CDC BMBL Portal</a></li>
+              <li><a href="https://osp.od.nih.gov" target="_blank">NIH OSP Guidelines</a></li>
+              <li><a href="https://rvce.edu.in" target="_blank">RVCE Portal</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer-bottom">
+        <p>&copy; 2026 DEPT. OF EEE, RV College of Engineering. Academic Year 2025-26. All rights reserved.</p>
+        <p>Built with <i data-lucide="heart" style="width: 12px; height: 12px; display: inline-block; color: var(--critical-color); fill: var(--critical-color);"></i> in Bengaluru, India</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JAVASCRIPT ENGINE -->
+  <script>
+    // INITIALIZE ICONS AND VISUALIZATIONS
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      initDnaHelixAnimation();
+      initScrollFadeAnimations();
+      initThreeJSVisualizations();
+    });
+
+    // HEADER SCROLL
+    const header = document.getElementById("main-header");
+    window.addEventListener("scroll", () => {
+      if (window.scrollY > 50) {
+        header.classList.add("scrolled");
+      } else {
+        header.classList.remove("scrolled");
+      }
+    });
+
+    // SETTINGS PANEL
+    const toggleSettingsBtn = document.getElementById("toggle-settings");
+    const settingsPanel = document.getElementById("settings-panel");
+    const apiKeyInput = document.getElementById("api-key-input");
+    const simulatorToggle = document.getElementById("simulator-toggle");
+
+    if (localStorage.getItem("crisprsafe_api_key")) {
+      apiKeyInput.value = localStorage.getItem("crisprsafe_api_key");
+    }
+    if (localStorage.getItem("crisprsafe_sim_mode") !== null) {
+      simulatorToggle.checked = localStorage.getItem("crisprsafe_sim_mode") === "true";
+    }
+
+    toggleSettingsBtn.addEventListener("click", () => {
+      settingsPanel.classList.toggle("open");
+    });
+
+    apiKeyInput.addEventListener("input", () => {
+      localStorage.setItem("crisprsafe_api_key", apiKeyInput.value.trim());
+    });
+    
+    simulatorToggle.addEventListener("change", () => {
+      localStorage.setItem("crisprsafe_sim_mode", simulatorToggle.checked);
+    });
+
+    // MOBILE MENU
+    const menuToggle = document.getElementById("menu-toggle");
+    menuToggle.addEventListener("click", () => {
+      const navLinks = document.querySelector(".nav-links");
+      if (navLinks.style.display === "flex") {
+        navLinks.style.display = "none";
+      } else {
+        navLinks.style.display = "flex";
+        navLinks.style.flexDirection = "column";
+        navLinks.style.position = "absolute";
+        navLinks.style.top = "70px";
+        navLinks.style.left = "0";
+        navLinks.style.right = "0";
+        navLinks.style.backgroundColor = "var(--surface-color)";
+        navLinks.style.padding = "2rem";
+        navLinks.style.borderBottom = "1px solid var(--border-glass)";
+      }
+    });
+
+    // SCROLL ANIMATIONS
+    function initScrollFadeAnimations() {
+      const fadeSections = document.querySelectorAll(".fade-in-section");
+      const observer = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            obs.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15 });
+
+      fadeSections.forEach(section => observer.observe(section));
+    }
+
+    // DNA ANIMATION
+    function initDnaHelixAnimation() {
+      const svg = document.getElementById("dna-canvas-svg");
+      if (!svg) return;
+      
+      const width = 400;
+      const height = 400;
+      const pointsCount = 14;
+      const amplitude = 50;
+      const frequency = 0.08;
+      let phase = 0;
+
+      function drawHelix() {
+        svg.innerHTML = '';
+        const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        let path1Points = [];
+        let path2Points = [];
+
+        for (let i = 0; i < pointsCount; i++) {
+          const y = 30 + (i * (height - 60) / (pointsCount - 1));
+          const angle = (y * frequency) + phase;
+          const x1 = (width / 2) + amplitude * Math.sin(angle);
+          const x2 = (width / 2) - amplitude * Math.sin(angle);
+          
+          path1Points.push(`${x1},${y}`);
+          path2Points.push(`${x2},${y}`);
+          
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", x1);
+          line.setAttribute("y1", y);
+          line.setAttribute("x2", x2);
+          line.setAttribute("y2", y);
+          line.setAttribute("stroke", x1 > x2 ? "rgba(34, 197, 94, 0.25)" : "rgba(255,255,255,0.05)");
+          line.setAttribute("stroke-width", "2");
+          group.appendChild(line);
+
+          const dot1 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot1.setAttribute("cx", x1);
+          dot1.setAttribute("cy", y);
+          dot1.setAttribute("r", "5");
+          dot1.setAttribute("fill", "#22c55e");
+          group.appendChild(dot1);
+
+          const dot2 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          dot2.setAttribute("cx", x2);
+          dot2.setAttribute("cy", y);
+          dot2.setAttribute("r", "5");
+          dot2.setAttribute("fill", "#3b82f6");
+          group.appendChild(dot2);
+        }
+
+        const strand1 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        strand1.setAttribute("d", "M " + path1Points.join(" L "));
+        strand1.setAttribute("fill", "none");
+        strand1.setAttribute("stroke", "#22c55e");
+        strand1.setAttribute("stroke-width", "3");
+        group.appendChild(strand1);
+
+        const strand2 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        strand2.setAttribute("d", "M " + path2Points.join(" L "));
+        strand2.setAttribute("fill", "none");
+        strand2.setAttribute("stroke", "#3b82f6");
+        strand2.setAttribute("stroke-width", "3");
+        group.appendChild(strand2);
+
+        svg.appendChild(group);
+      }
+
+      function animate() {
+        phase += 0.035;
+        drawHelix();
+        requestAnimationFrame(animate);
+      }
+      animate();
+    }
+
+    // RULES-BASED BIOSAFETY SIMULATION MATRIX
+    function runSimulation(inputs) {
+      const { organism, editType, delivery, intendedUse, containment, ppe } = inputs;
+      
+      let score = 0;
+      
+      // Target organism risk
+      const organismMap = {
+        plant: 5, mammal: 15, microorganism: 20, primate: 35, human: 45,
+        genedrive: 40, aquatic: 15, pathogen: 50, synthetic: 35, insect: 10
+      };
+      score += organismMap[organism] || 15;
+
+      // Edit pathway risk
+      const editTypeMap = {
+        knockout: 10, base_prime: 15, knockin: 30, genedrive: 50,
+        epigenome: 5, deletion: 25, multiplexed: 35, crispr_ai: 15
+      };
+      score += editTypeMap[editType] || 15;
+
+      // Vector / Delivery risk
+      const deliveryMap = {
+        rnp: 5, plasmid: 10, viral_aav: 15, viral_lenti: 25,
+        lnp: 10, electroporation: 10, microinjection: 10, exosome: 15
+      };
+      score += deliveryMap[delivery] || 15;
+
+      // Application/intended use risk
+      const intendedUseMap = {
+        basic: 5, agricultural: 25, therapeutic_ex_vivo: 20, therapeutic_in_vivo: 35,
+        durc: 50, vaccine: 25, diagnostics: 5, industrial: 10, conservation: 20
+      };
+      score += intendedUseMap[intendedUse] || 15;
+
+      // Classify base risk
+      let riskLevel = 'LOW';
+      if (score >= 95) riskLevel = 'CRITICAL';
+      else if (score >= 65) riskLevel = 'HIGH';
+      else if (score >= 35) riskLevel = 'MEDIUM';
+      else riskLevel = 'LOW';
+
+      // Special overrides
+      if (organism === 'pathogen' || editType === 'genedrive') {
+        riskLevel = (riskLevel === 'CRITICAL') ? 'CRITICAL' : 'HIGH';
+      }
+      if (intendedUse === 'durc' && score >= 75) {
+        riskLevel = 'CRITICAL';
+      }
+
+      // Recommended containment level
+      let recommendedBSL = 'BSL-1';
+      if (riskLevel === 'CRITICAL') {
+        recommendedBSL = 'BSL-4';
+      } else if (riskLevel === 'HIGH') {
+        recommendedBSL = (organism === 'mammal' || organism === 'primate') ? 'ABSL-3' : 'BSL-3';
+      } else if (riskLevel === 'MEDIUM') {
+        recommendedBSL = (organism === 'mammal' || organism === 'primate') ? 'ABSL-2' : 'BSL-2';
+      } else {
+        recommendedBSL = (organism === 'plant') ? 'Contained greenhouse' : 'BSL-1';
+      }
+
+      // DURC flag detection
+      const isDURC = (intendedUse === 'durc' || organism === 'pathogen' || (organism === 'microorganism' && editType === 'knockin' && intendedUse === 'vaccine'));
+      const durcExplanation = isDURC 
+        ? "YES - This experiment targets pathogenic select agents, gain-of-function pathways, or self-replicating elements capable of dual-use biosecurity weaponization."
+        : "NO - The research parameters do not indicate vaccine evasion or biological threat escalation pathways.";
+
+      // Off-target risk
+      let offTarget = 'LOW';
+      if (editType === 'knockin' || editType === 'deletion') offTarget = 'MEDIUM';
+      if (editType === 'multiplexed' || editType === 'genedrive') offTarget = 'HIGH';
+      if (delivery === 'viral_lenti' || delivery === 'plasmid') {
+        offTarget = (offTarget === 'HIGH') ? 'HIGH' : 'MEDIUM';
+      }
+
+      // Ecological spread risk
+      let ecoSpread = "Low - Experiment is contained to in-vitro models or non-transmissible hosts.";
+      if (organism === 'genedrive' || editType === 'genedrive') {
+        ecoSpread = "CRITICAL - Gene drive vectors possess self-replicating propagation bypass codes which can alter wild populations indefinitely.";
+      } else if (intendedUse === 'agricultural' || intendedUse === 'conservation') {
+        ecoSpread = "HIGH - Field trials or environmental applications pose severe containment release and food chain cross-contamination risks.";
+      } else if (organism === 'aquatic') {
+        ecoSpread = "MEDIUM - Liquid media release corridors can cause rapid environmental spread in waterways.";
+      }
+
+      // Safety protocols
+      const protocols = [];
+      protocols.push("Implement standard chemical waste disinfection protocols in compliance with WHO Biosafety Manual (4th Edition).");
+      if (riskLevel === 'LOW') {
+        protocols.push("Employ primary laboratory access controls and simple handwashing stations.");
+        protocols.push("Solid waste must be autoclaved or thermally disposed off-site.");
+      } else if (riskLevel === 'MEDIUM') {
+        protocols.push("Conduct all manipulations inside Class II Biosafety Cabinets to control aerosol release (CDC BMBL guidelines).");
+        protocols.push("Limit door access to authorized staff carrying certified biological safety training credentials.");
+        protocols.push("Perform validation checks on biological filter exhaust manifolds quarterly.");
+      } else if (riskLevel === 'HIGH') {
+        protocols.push("Ensure certified directional negative pressure airflows inside certified BSL-3 laboratory suites.");
+        protocols.push("Personnel must wear full respiratory protection, including Powered Air-Purifying Respirators (PAPR).");
+        protocols.push("All waste streams must pass through dedicated thermal sterilization systems inside the barrier walls.");
+      } else if (riskLevel === 'CRITICAL') {
+        protocols.push("Conduct all activities wearing positive-pressure suits hooked to external breathing air lines.");
+        protocols.push("Establish complete airlock barriers with double-door entry chambers and chemical deluge showers.");
+        protocols.push("Enforce class III glovebox containment protocols for all chemical/biological vectors.");
+      }
+
+      // Red flags
+      const redFlags = [];
+      const levelsMap = { 'BSL-1': 1, 'BSL-2': 2, 'BSL-3': 3, 'BSL-4': 4, 'ABSL-1': 1, 'ABSL-2': 2, 'ABSL-3': 3, 'greenhouse': 1 };
+      const currentLevelValue = levelsMap[containment] || 1;
+      
+      let recLevelNum = 1;
+      if (recommendedBSL.includes('BSL-4')) recLevelNum = 4;
+      else if (recommendedBSL.includes('3')) recLevelNum = 3;
+      else if (recommendedBSL.includes('2')) recLevelNum = 2;
+      
+      if (currentLevelValue < recLevelNum) {
+        redFlags.push(`CONTAINMENT DEFICIT: Selected containment is ${containment}, but calculated recommendation is ${recommendedBSL}. Relocate experiment to prevent breach.`);
+      }
+      if (organism === 'human' && (editType === 'genedrive' || editType === 'knockin')) {
+        redFlags.push("HUMAN EMBRYONIC VECTOR DETECTED: Modification of human germlines is subject to active global moratoria.");
+      }
+      if (editType === 'genedrive') {
+        redFlags.push("GENE DRIVE RISK: Autonomous propagation vectors bypass normal Mendelian selection pathways and risk ecologic collapse.");
+      }
+      if (intendedUse === 'durc') {
+        redFlags.push("DUAL USE CONCERN: Pathogen gain-of-function vectors require federal clearance and strict publication reviews.");
+      }
+
+      // Regulations
+      const regulations = [];
+      regulations.push("NIH Guidelines for Research Involving Recombinant or Synthetic Nucleic Acid Molecules.");
+      if (organism === 'human') {
+        regulations.push("WHO Human Genome Editing Registry Compliance Standard.");
+      }
+      if (intendedUse === 'agricultural' || organism === 'plant') {
+        regulations.push("Cartagena Protocol on Biosafety to the Convention on Biological Diversity.");
+      }
+      if (riskLevel === 'HIGH' || riskLevel === 'CRITICAL') {
+        regulations.push("CDC Biosafety in Microbiological and Biomedical Laboratories (BMBL) Appendix G.");
+      }
+
+      const ethicsRequired = (organism === 'human' || organism === 'primate' || editType === 'genedrive' || intendedUse === 'durc') ? "YES" : "NO";
+
+      return {
+        summary: `Experiment targeting ${inputs.organismText} utilizing ${inputs.editTypeText} delivered via ${inputs.deliveryText} designed for ${inputs.intendedUseText} within a ${containment} facility.`,
+        riskLevel,
+        recommendedBSL,
+        durcFlag: reportDurcFlagValue(isDURC),
+        durcExplanation,
+        offTargetRisk: offTarget,
+        ecologicalSpreadRisk: ecoSpread,
+        safetyProtocols: protocols,
+        redFlags,
+        regulatoryReferences: regulations,
+        ethicsReview: ethicsRequired
+      };
+    }
+
+    function reportDurcFlagValue(isDURC) {
+      return isDURC ? "YES" : "NO";
+    }
+
+    // CLAUDE API INTEGRATION
+    async function callClaudeAPI(inputs, apiKey) {
+      const systemPrompt = `You are CRISPRSafe, an expert AI biosafety analyst. Analyze the CRISPR experiment parameters and return a structured report:
+🧬 EXPERIMENT SUMMARY
+⚠️ OVERALL RISK LEVEL: [LOW/MEDIUM/HIGH/CRITICAL]
+🔬 RECOMMENDED BSL LEVEL
+🔴 DURC FLAG: [YES/NO] with explanation
+✂️ OFF-TARGET RISK: [LOW/MEDIUM/HIGH]
+🌍 ECOLOGICAL/SPREAD RISK
+📋 MANDATORY SAFETY PROTOCOLS (with WHO/CDC references)
+🚨 RED FLAGS DETECTED
+📚 REGULATORY REFERENCES
+🩺 ETHICS REVIEW REQUIRED: [YES/NO]
+Be scientifically precise. Cite real guidelines.`;
+
+      const userContent = `Analyze the following CRISPR experiment parameters:
+- Target Organism: ${inputs.organismText}
+- Type of Edit: ${inputs.editTypeText}
+- Delivery Method: ${inputs.deliveryText}
+- Intended Use: ${inputs.intendedUseText}
+- Available Containment Level: ${inputs.containment}
+- PPE Available: ${inputs.ppeText}
+
+Format your response strictly as a JSON object with these keys:
+{
+  "summary": "🧬 Experiment summary description...",
+  "riskLevel": "LOW" | "MEDIUM" | "HIGH" | "CRITICAL",
+  "recommendedBSL": "🔬 Recommended containment level (e.g. BSL-2 / ABSL-2)",
+  "durcFlag": "YES" | "NO",
+  "durcExplanation": "Explanation...",
+  "offTargetRisk": "LOW" | "MEDIUM" | "HIGH",
+  "ecologicalSpreadRisk": "🌍 Ecological spread details...",
+  "safetyProtocols": ["Protocol 1...", "Protocol 2..."],
+  "redFlags": ["Flag 1...", "Flag 2..."],
+  "regulatoryReferences": ["Ref 1...", "Ref 2..."],
+  "ethicsReview": "YES" | "NO"
+}
+Ensure you return ONLY the JSON object, with no markdown code blocks or wrapper text, so that it can be parsed directly in JavaScript.`;
+
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+          "dangerously-allow-browser": "true"
+        },
+        body: JSON.stringify({
+          model: "claude-3-5-sonnet-20241022",
+          max_tokens: 1500,
+          system: systemPrompt,
+          messages: [
+            {
+              role: "user",
+              content: userContent
+            }
+          ]
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`API returned status ${response.status}. Details: ${errorText}`);
+      }
+
+      const data = await response.json();
+      const text = data.content[0].text;
+      
+      let cleanText = text.trim();
+      if (cleanText.startsWith("```json")) {
+        cleanText = cleanText.substring(7);
+      }
+      if (cleanText.endsWith("```")) {
+        cleanText = cleanText.substring(0, cleanText.length - 3);
+      }
+      cleanText = cleanText.trim();
+      
+      return JSON.parse(cleanText);
+    }
+
+    // FORM SUBMISSION & RENDERING
+    const form = document.getElementById("biosafety-form");
+    const resultsEmpty = document.getElementById("results-empty");
+    const resultsLoading = document.getElementById("results-loading");
+    const resultsDashboard = document.getElementById("results-dashboard");
+    const loadingStatus = document.getElementById("loading-status");
+    const apiErrorBox = document.getElementById("api-error-box");
+    const apiErrorMsg = document.getElementById("api-error-msg");
+    const closeErrorBtn = document.getElementById("close-error");
+
+    closeErrorBtn.addEventListener("click", () => {
+      apiErrorBox.style.display = "none";
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      
+      resultsDashboard.style.display = "none";
+      resultsEmpty.style.display = "none";
+      apiErrorBox.style.display = "none";
+      resultsLoading.style.display = "flex";
+
+      const targetOrganism = document.getElementById("target-organism");
+      const editType = document.getElementById("edit-type");
+      const deliveryMethod = document.getElementById("delivery-method");
+      const intendedUse = document.getElementById("intended-use");
+      const containmentLevel = document.getElementById("containment-level");
+      const ppeAvailable = document.getElementById("ppe-available");
+
+      const inputs = {
+        organism: targetOrganism.value,
+        organismText: targetOrganism.options[targetOrganism.selectedIndex].text,
+        editType: editType.value,
+        editTypeText: editType.options[editType.selectedIndex].text,
+        delivery: deliveryMethod.value,
+        deliveryText: deliveryMethod.options[deliveryMethod.selectedIndex].text,
+        intendedUse: intendedUse.value,
+        intendedUseText: intendedUse.options[intendedUse.selectedIndex].text,
+        containment: containmentLevel.value,
+        ppe: ppeAvailable.value,
+        ppeText: ppeAvailable.options[ppeAvailable.selectedIndex].text
+      };
+
+      const loadingStatuses = [
+        "Analyzing target organism sequences...",
+        "Cross-referencing CDC select agents...",
+        "Verifying off-target cleavage margins...",
+        "Computing containment engineering limits..."
+      ];
+      
+      let statusIndex = 0;
+      const statusInterval = setInterval(() => {
+        if (statusIndex < loadingStatuses.length) {
+          loadingStatus.textContent = loadingStatuses[statusIndex++];
+        }
+      }, 700);
+
+      const apiKey = apiKeyInput.value.trim();
+      const isSimMode = simulatorToggle.checked || !apiKey;
+
+      let reportData = null;
+      let usedAI = false;
+
+      try {
+        if (!isSimMode) {
+          loadingStatus.textContent = "Connecting to Claude API...";
+          reportData = await callClaudeAPI(inputs, apiKey);
+          usedAI = true;
+        } else {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          reportData = runSimulation(inputs);
+        }
+      } catch (err) {
+        console.error("Claude connection failed, running offline simulation fallback:", err);
+        apiErrorMsg.textContent = err.message || "Connection refused by endpoint.";
+        apiErrorBox.style.display = "block";
+        reportData = runSimulation(inputs);
+      } finally {
+        clearInterval(statusInterval);
+        resultsLoading.style.display = "none";
+      }
+
+      renderReportDashboard(reportData, usedAI);
+    });
+
+    // DISPLAY REPORT IN RIGHT PANEL
+    function renderReportDashboard(report, isAI) {
+      resultsDashboard.style.display = "flex";
+      
+      const reportTypeBadge = document.getElementById("report-type-badge");
+      const reportTypeText = reportTypeBadge.querySelector("span");
+      
+      if (isAI) {
+        reportTypeText.textContent = "CLAUDE AI REPORT";
+        reportTypeBadge.className = "dashboard-source";
+      } else {
+        reportTypeText.textContent = "SIMULATED REPORT";
+        reportTypeBadge.className = "dashboard-source dashboard-source-sim";
+      }
+
+      // Risk level pill
+      const riskPill = document.getElementById("risk-pill");
+      riskPill.textContent = report.riskLevel + " RISK";
+      
+      riskPill.className = "badge";
+      if (report.riskLevel === 'LOW') riskPill.classList.add("badge-green");
+      else if (report.riskLevel === 'MEDIUM') riskPill.classList.add("badge-yellow");
+      else if (report.riskLevel === 'HIGH') riskPill.classList.add("badge-orange");
+      else if (report.riskLevel === 'CRITICAL') riskPill.classList.add("badge-red");
+
+      // Set content values
+      document.getElementById("report-summary").textContent = report.summary;
+      document.getElementById("report-rec-bsl").textContent = report.recommendedBSL;
+      
+      document.getElementById("report-durc").textContent = `${report.durcFlag} - ${report.durcExplanation}`;
+      
+      // Off target risk color
+      const otVal = document.getElementById("report-offtarget");
+      otVal.textContent = report.offTargetRisk;
+      if (report.offTargetRisk === 'HIGH') otVal.style.color = "var(--critical-color)";
+      else if (report.offTargetRisk === 'MEDIUM') otVal.style.color = "var(--high-color)";
+      else otVal.style.color = "var(--low-color)";
+
+      document.getElementById("report-eco-spread").textContent = report.ecologicalSpreadRisk;
+
+      // Protocols list
+      const protocolsList = document.getElementById("report-protocols");
+      protocolsList.innerHTML = '';
+      report.safetyProtocols.forEach(p => {
+        const li = document.createElement("li");
+        li.className = "report-bullet-item";
+        li.innerHTML = `<i data-lucide="check-circle-2"></i><span>${p}</span>`;
+        protocolsList.appendChild(li);
+      });
+
+      // Red flags
+      const flagsContainer = document.getElementById("red-flags-container");
+      const flagsList = document.getElementById("report-red-flags");
+      flagsList.innerHTML = '';
+      
+      if (report.redFlags && report.redFlags.length > 0) {
+        flagsContainer.style.display = "flex";
+        report.redFlags.forEach(f => {
+          const li = document.createElement("li");
+          li.className = "report-bullet-item red-flag";
+          li.innerHTML = `<i data-lucide="alert-triangle"></i><span>${f}</span>`;
+          flagsList.appendChild(li);
+        });
+      } else {
+        flagsContainer.style.display = "none";
+      }
+
+      // Regulatory references
+      const regList = document.getElementById("report-regulatory");
+      regList.innerHTML = '';
+      report.regulatoryReferences.forEach(r => {
+        const li = document.createElement("li");
+        li.className = "report-bullet-item";
+        li.innerHTML = `<i data-lucide="file-text"></i><span>${r}</span>`;
+        regList.appendChild(li);
+      });
+
+      // Ethics review
+      document.getElementById("report-ethics").textContent = `${report.ethicsReview} - Ethics review board authorization is ${report.ethicsReview === 'YES' ? 'mandatory' : 'not explicitly required'} for this biosafety profile.`;
+
+      // Refresh icons
+      lucide.createIcons();
+    }
+
+    // RESET FUNCTION
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      resultsDashboard.style.display = "none";
+      resultsEmpty.style.display = "flex";
+      form.reset();
+    });
+
+    // PRINT FUNCTION
+    document.getElementById("btn-print").addEventListener("click", () => {
+      window.print();
+    });
+
+    // THREE.JS MOLECULAR VISUALIZATION ENGINE
+    
+    // Global Helper functions for Three.js
+    function setupDragControls(canvas, group) {
+      let isDragging = false;
+      let previousMousePosition = { x: 0, y: 0 };
+      let isInteracting = false;
+      let interactionTimeout = null;
+
+      const onStart = (x, y) => {
+        isDragging = true;
+        isInteracting = true;
+        previousMousePosition = { x, y };
+        canvas.style.cursor = 'grabbing';
+        if (interactionTimeout) clearTimeout(interactionTimeout);
+      };
+
+      const onMove = (x, y) => {
+        if (!isDragging) return;
+        const deltaX = x - previousMousePosition.x;
+        const deltaY = y - previousMousePosition.y;
+
+        group.rotation.y += deltaX * 0.01;
+        group.rotation.x += deltaY * 0.01;
+
+        previousMousePosition = { x, y };
+      };
+
+      const onEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        canvas.style.cursor = 'grab';
+        
+        if (interactionTimeout) clearTimeout(interactionTimeout);
+        interactionTimeout = setTimeout(() => {
+          isInteracting = false;
+        }, 2000);
+      };
+
+      canvas.addEventListener('mousedown', (e) => {
+        onStart(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        onMove(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('mouseup', () => {
+        onEnd();
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1) {
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', () => {
+        onEnd();
+      });
+
+      return {
+        shouldAutoRotate: () => !isInteracting
+      };
+    }
+
+    function createCylinderBetweenPoints(pA, pB, radius, material, group) {
+      const direction = new THREE.Vector3().subVectors(pB, pA);
+      const height = direction.length();
+      const cylinderGeom = new THREE.CylinderGeometry(radius, radius, height, 8);
+      const mesh = new THREE.Mesh(cylinderGeom, material);
+      
+      const midpoint = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+      mesh.position.copy(midpoint);
+      
+      const up = new THREE.Vector3(0, 1, 0);
+      direction.normalize();
+      mesh.quaternion.setFromUnitVectors(up, direction);
+      
+      group.add(mesh);
+      return mesh;
+    }
+
+    function updateCylinderBetweenPoints(cylinder, pA, pB) {
+      const direction = new THREE.Vector3().subVectors(pB, pA);
+      const height = direction.length();
+      cylinder.scale.set(1, height, 1);
+      
+      const midpoint = new THREE.Vector3().addVectors(pA, pB).multiplyScalar(0.5);
+      cylinder.position.copy(midpoint);
+      
+      const up = new THREE.Vector3(0, 1, 0);
+      direction.normalize();
+      cylinder.quaternion.setFromUnitVectors(up, direction);
+    }
+
+    const stagesList = ['targeting', 'binding', 'cutting', 'inserting', 'repair'];
+    function highlightStage(activeStage) {
+      stagesList.forEach(s => {
+        const el = document.getElementById(`stage-${s}`);
+        if (el) {
+          if (s === activeStage) {
+            el.style.color = '#22c55e';
+            el.style.fontWeight = 'bold';
+            el.style.textShadow = '0 0 8px rgba(34, 197, 94, 0.4)';
+          } else {
+            el.style.color = 'var(--text-muted)';
+            el.style.fontWeight = 'normal';
+            el.style.textShadow = 'none';
+          }
+        }
+      });
+    }
+
+    // Three.js Scene 1: DNA Double Helix
+    function initDnaScene() {
+      const canvas = document.getElementById('canvas-dna');
+      if (!canvas) return null;
+      const wrapper = canvas.parentElement;
+      
+      const scene = new THREE.Scene();
+      
+      const camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 1000);
+      camera.position.z = 15;
+      
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+      renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambientLight);
+      
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight1.position.set(5, 10, 7);
+      scene.add(dirLight1);
+      
+      const dirLight2 = new THREE.DirectionalLight(0x3b82f6, 0.6);
+      dirLight2.position.set(-5, -5, -5);
+      scene.add(dirLight2);
+      
+      const dnaGroup = new THREE.Group();
+      scene.add(dnaGroup);
+      
+      const points1 = [];
+      const points2 = [];
+      const r = 2.5;
+      const pitch = 0.8;
+      const turns = 2.5;
+      const segments = 80;
+      
+      for (let i = 0; i <= segments; i++) {
+        const t = (i / segments) * turns * Math.PI * 2 - (turns * Math.PI);
+        const y = t * pitch;
+        points1.push(new THREE.Vector3(r * Math.cos(t), y, r * Math.sin(t)));
+        points2.push(new THREE.Vector3(r * Math.cos(t + Math.PI), y, r * Math.sin(t + Math.PI)));
+      }
+      
+      const curve1 = new THREE.CatmullRomCurve3(points1);
+      const curve2 = new THREE.CatmullRomCurve3(points2);
+      
+      const geom1 = new THREE.TubeGeometry(curve1, 64, 0.2, 8, false);
+      const geom2 = new THREE.TubeGeometry(curve2, 64, 0.2, 8, false);
+      
+      const backboneMaterial = new THREE.MeshPhongMaterial({
+        color: 0x00aaff,
+        shininess: 80,
+        specular: 0xffffff
+      });
+      
+      const tube1 = new THREE.Mesh(geom1, backboneMaterial);
+      const tube2 = new THREE.Mesh(geom2, backboneMaterial);
+      dnaGroup.add(tube1);
+      dnaGroup.add(tube2);
+      
+      const baseMaterials = [
+        new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 50, specular: 0xffffff }),
+        new THREE.MeshPhongMaterial({ color: 0xeab308, shininess: 50, specular: 0xffffff }),
+        new THREE.MeshPhongMaterial({ color: 0x22c55e, shininess: 50, specular: 0xffffff }),
+        new THREE.MeshPhongMaterial({ color: 0xa855f7, shininess: 50, specular: 0xffffff })
+      ];
+      
+      const numRungs = 25;
+      for (let i = 0; i < numRungs; i++) {
+        const t = i / (numRungs - 1);
+        const p1 = curve1.getPointAt(t);
+        const p2 = curve2.getPointAt(t);
+        const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+        const colorIdx = (i % 2 === 0) ? 0 : 2;
+        
+        createCylinderBetweenPoints(p1, mid, 0.08, baseMaterials[colorIdx], dnaGroup);
+        createCylinderBetweenPoints(mid, p2, 0.08, baseMaterials[colorIdx + 1], dnaGroup);
+      }
+      
+      const controls = setupDragControls(canvas, dnaGroup);
+      
+      function tick() {
+        if (controls.shouldAutoRotate()) {
+          dnaGroup.rotation.y += 0.005;
+        }
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+      tick();
+      
+      return { renderer, camera, wrapper };
+    }
+
+    // Three.js Scene 2: Cas9 Protein
+    function initCas9Scene() {
+      const canvas = document.getElementById('canvas-cas9');
+      if (!canvas) return null;
+      const wrapper = canvas.parentElement;
+      
+      const scene = new THREE.Scene();
+      
+      const camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 1000);
+      camera.position.z = 15;
+      
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+      renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambientLight);
+      
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight1.position.set(5, 10, 7);
+      scene.add(dirLight1);
+      
+      const dirLight2 = new THREE.DirectionalLight(0x00ffcc, 0.4);
+      dirLight2.position.set(-5, -5, -5);
+      scene.add(dirLight2);
+      
+      const cas9Group = new THREE.Group();
+      scene.add(cas9Group);
+      
+      const recGroup = new THREE.Group();
+      const recMaterial = new THREE.MeshPhongMaterial({
+        color: 0x00ffcc,
+        shininess: 30,
+        transparent: true,
+        opacity: 0.8,
+        specular: 0xffffff
+      });
+      const recSpheres = [
+        { r: 1.6, x: -1.4, y: 0.8, z: 0 },
+        { r: 1.4, x: -1.6, y: -0.4, z: 0.4 },
+        { r: 1.2, x: -1.0, y: -1.2, z: -0.4 },
+        { r: 1.1, x: -2.0, y: 0.1, z: -0.2 },
+        { r: 1.0, x: -0.8, y: 1.4, z: 0.2 },
+      ];
+      recSpheres.forEach(s => {
+        const geom = new THREE.SphereGeometry(s.r, 16, 16);
+        const mesh = new THREE.Mesh(geom, recMaterial);
+        mesh.position.set(s.x, s.y, s.z);
+        recGroup.add(mesh);
+      });
+      cas9Group.add(recGroup);
+      
+      const nucGroup = new THREE.Group();
+      const nucMaterial = new THREE.MeshPhongMaterial({
+        color: 0xff6644,
+        shininess: 30,
+        transparent: true,
+        opacity: 0.8,
+        specular: 0xffffff
+      });
+      const nucSpheres = [
+        { r: 1.7, x: 1.4, y: -0.4, z: 0 },
+        { r: 1.4, x: 1.2, y: 0.8, z: -0.4 },
+        { r: 1.2, x: 1.8, y: -1.2, z: 0.3 },
+        { r: 1.0, x: 0.8, y: -1.6, z: -0.2 },
+        { r: 0.9, x: 2.0, y: 0.3, z: 0.3 },
+      ];
+      nucSpheres.forEach(s => {
+        const geom = new THREE.SphereGeometry(s.r, 16, 16);
+        const mesh = new THREE.Mesh(geom, nucMaterial);
+        mesh.position.set(s.x, s.y, s.z);
+        nucGroup.add(mesh);
+      });
+      cas9Group.add(nucGroup);
+      
+      const rnaPoints = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        rnaPoints.push(new THREE.Vector3(
+          -0.3 * Math.sin(t * Math.PI * 2) - 0.2,
+          -3.0 + t * 6.0,
+          0.6 * Math.cos(t * Math.PI * 2)
+        ));
+      }
+      const rnaCurve = new THREE.CatmullRomCurve3(rnaPoints);
+      const rnaGeom = new THREE.TubeGeometry(rnaCurve, 32, 0.16, 8, false);
+      const rnaMaterial = new THREE.MeshPhongMaterial({ color: 0xffaa00, shininess: 80, specular: 0xffffff });
+      const rnaMesh = new THREE.Mesh(rnaGeom, rnaMaterial);
+      cas9Group.add(rnaMesh);
+      
+      const dna1Points = [];
+      const dna2Points = [];
+      const r = 1.0;
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const y = -4.0 + t * 8.0;
+        let x1, z1, x2, z2;
+        
+        if (y < -1.2) {
+          const theta = y * 2.5;
+          x1 = r * Math.cos(theta);
+          z1 = r * Math.sin(theta);
+          x2 = r * Math.cos(theta + Math.PI);
+          z2 = r * Math.sin(theta + Math.PI);
+        } else if (y > 1.2) {
+          const theta = y * 2.5;
+          x1 = r * Math.cos(theta);
+          z1 = r * Math.sin(theta);
+          x2 = r * Math.cos(theta + Math.PI);
+          z2 = r * Math.sin(theta + Math.PI);
+        } else {
+          const blend = (y + 1.2) / 2.4;
+          x1 = -0.4 - 0.6 * Math.sin(blend * Math.PI);
+          z1 = 0.4 * Math.cos(blend * Math.PI);
+          
+          x2 = 0.8 + 0.8 * Math.sin(blend * Math.PI);
+          z2 = 0.6 * Math.sin(blend * Math.PI);
+        }
+        
+        dna1Points.push(new THREE.Vector3(x1, y, z1));
+        dna2Points.push(new THREE.Vector3(x2, y, z2));
+      }
+      
+      const dna1Curve = new THREE.CatmullRomCurve3(dna1Points);
+      const dna2Curve = new THREE.CatmullRomCurve3(dna2Points);
+      
+      const dna1Geom = new THREE.TubeGeometry(dna1Curve, 40, 0.12, 8, false);
+      const dna2Geom = new THREE.TubeGeometry(dna2Curve, 40, 0.12, 8, false);
+      
+      const dnaMaterial = new THREE.MeshPhongMaterial({ color: 0x00aaff, shininess: 80, specular: 0xffffff });
+      const dna1Mesh = new THREE.Mesh(dna1Geom, dnaMaterial);
+      const dna2Mesh = new THREE.Mesh(dna2Geom, dnaMaterial);
+      cas9Group.add(dna1Mesh);
+      cas9Group.add(dna2Mesh);
+      
+      const baseMaterials = [
+        new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 50 }),
+        new THREE.MeshPhongMaterial({ color: 0xeab308, shininess: 50 }),
+        new THREE.MeshPhongMaterial({ color: 0x22c55e, shininess: 50 }),
+        new THREE.MeshPhongMaterial({ color: 0xa855f7, shininess: 50 })
+      ];
+      
+      for (let i = 0; i <= 40; i += 2) {
+        const y = -4.0 + (i / 40) * 8.0;
+        if (y < -1.2 || y > 1.2) {
+          const p1 = dna1Points[i];
+          const p2 = dna2Points[i];
+          const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+          const colorIdx = (i % 4 === 0) ? 0 : 2;
+          createCylinderBetweenPoints(p1, mid, 0.05, baseMaterials[colorIdx], cas9Group);
+          createCylinderBetweenPoints(mid, p2, 0.05, baseMaterials[colorIdx + 1], cas9Group);
+        }
+      }
+      
+      const controls = setupDragControls(canvas, cas9Group);
+      
+      function tick() {
+        if (controls.shouldAutoRotate()) {
+          cas9Group.rotation.y += 0.005;
+        }
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+      tick();
+      
+      return { renderer, camera, wrapper };
+    }
+
+    // Three.js Scene 3: Gene Manipulation Animation
+    function initManipulationScene() {
+      const canvas = document.getElementById('canvas-manipulation');
+      if (!canvas) return null;
+      const wrapper = canvas.parentElement;
+      
+      const scene = new THREE.Scene();
+      
+      const camera = new THREE.PerspectiveCamera(45, wrapper.clientWidth / wrapper.clientHeight, 0.1, 1000);
+      camera.position.z = 15;
+      
+      const renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+      renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+      scene.add(ambientLight);
+      
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+      dirLight1.position.set(5, 10, 7);
+      scene.add(dirLight1);
+      
+      const dirLight2 = new THREE.DirectionalLight(0x22c55e, 0.4);
+      dirLight2.position.set(-5, -5, -5);
+      scene.add(dirLight2);
+      
+      const modelGroup = new THREE.Group();
+      scene.add(modelGroup);
+      
+      const cas9Group = new THREE.Group();
+      const recMaterial = new THREE.MeshPhongMaterial({
+        color: 0x00ffcc,
+        transparent: true,
+        opacity: 0.55,
+        shininess: 30
+      });
+      const nucMaterial = new THREE.MeshPhongMaterial({
+        color: 0xff6644,
+        transparent: true,
+        opacity: 0.55,
+        shininess: 30
+      });
+      
+      const recSphere = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 16), recMaterial);
+      recSphere.position.set(-1.0, 0, 0);
+      const nucSphere = new THREE.Mesh(new THREE.SphereGeometry(1.6, 16, 16), nucMaterial);
+      nucSphere.position.set(1.0, 0, 0);
+      
+      cas9Group.add(recSphere);
+      cas9Group.add(nucSphere);
+      modelGroup.add(cas9Group);
+      
+      const leftGroup = new THREE.Group();
+      const middleBlueGroup = new THREE.Group();
+      const rightGroup = new THREE.Group();
+      const insertGreenGroup = new THREE.Group();
+      modelGroup.add(leftGroup);
+      modelGroup.add(middleBlueGroup);
+      modelGroup.add(rightGroup);
+      modelGroup.add(insertGreenGroup);
+      
+      const blueMaterial = new THREE.MeshPhongMaterial({ color: 0x00aaff, shininess: 80, specular: 0xffffff });
+      const greenMaterial = new THREE.MeshPhongMaterial({ color: 0x22c55e, shininess: 80, specular: 0xffffff });
+      
+      const baseMaterials = [
+        new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 50 }),
+        new THREE.MeshPhongMaterial({ color: 0xeab308, shininess: 50 }),
+        new THREE.MeshPhongMaterial({ color: 0x22c55e, shininess: 50 }),
+        new THREE.MeshPhongMaterial({ color: 0xa855f7, shininess: 50 })
+      ];
+      
+      function createSegmentMeshes(i, parentGroup, isGreen) {
+        const sphereGeom = new THREE.SphereGeometry(0.14, 8, 8);
+        const mat = isGreen ? greenMaterial : blueMaterial;
+        
+        const s1 = new THREE.Mesh(sphereGeom, mat);
+        const s2 = new THREE.Mesh(sphereGeom, mat);
+        
+        parentGroup.add(s1);
+        parentGroup.add(s2);
+        
+        let rung = null;
+        if (i % 2 === 0) {
+          const matIdx = (i % 4 === 0) ? 0 : 2;
+          const rungGeom = new THREE.CylinderGeometry(0.05, 0.05, 1, 8);
+          const r1 = new THREE.Mesh(rungGeom, baseMaterials[matIdx]);
+          const r2 = new THREE.Mesh(rungGeom, baseMaterials[matIdx + 1]);
+          parentGroup.add(r1);
+          parentGroup.add(r2);
+          rung = { r1, r2 };
+        }
+        
+        return { s1, s2, rung };
+      }
+      
+      const totalPoints = 30;
+      const leftSegments = [];
+      for (let i = 0; i <= 10; i++) {
+        leftSegments.push(createSegmentMeshes(i, leftGroup, false));
+      }
+      
+      const middleBlueSegments = [];
+      for (let i = 11; i <= 18; i++) {
+        middleBlueSegments.push(createSegmentMeshes(i, middleBlueGroup, false));
+      }
+      
+      const rightSegments = [];
+      for (let i = 19; i < totalPoints; i++) {
+        rightSegments.push(createSegmentMeshes(i, rightGroup, false));
+      }
+      
+      const insertGreenSegments = [];
+      for (let i = 11; i <= 18; i++) {
+        insertGreenSegments.push(createSegmentMeshes(i, insertGreenGroup, true));
+      }
+      
+      const controls = setupDragControls(canvas, modelGroup);
+      const clock = new THREE.Clock();
+      
+      function tick() {
+        const elapsed = clock.getElapsedTime();
+        const t = elapsed % 12;
+        
+        let unwind = 0;
+        let cutProgress = 0;
+        let insertProgress = 0;
+        let phase = elapsed * 1.5;
+        let activeStage = 'targeting';
+        
+        if (t < 3) {
+          const progress = t / 3;
+          cas9Group.position.set(0, 7 * (1 - progress), 3 * (1 - progress));
+          cas9Group.visible = true;
+          middleBlueGroup.visible = true;
+          insertGreenGroup.visible = false;
+          unwind = 0;
+          cutProgress = 0;
+          activeStage = 'targeting';
+        } else if (t < 5) {
+          cas9Group.position.set(0, 0, 0);
+          cas9Group.visible = true;
+          middleBlueGroup.visible = true;
+          insertGreenGroup.visible = false;
+          unwind = (t - 3) / 2;
+          cutProgress = 0;
+          activeStage = 'binding';
+        } else if (t < 7) {
+          cas9Group.position.set(0, 0, 0);
+          cas9Group.visible = true;
+          middleBlueGroup.visible = true;
+          insertGreenGroup.visible = false;
+          unwind = 1;
+          cutProgress = (t - 5) / 2;
+          activeStage = 'cutting';
+        } else if (t < 10) {
+          cas9Group.position.set(0, 0, 0);
+          cas9Group.visible = true;
+          middleBlueGroup.visible = false;
+          insertGreenGroup.visible = true;
+          unwind = 1;
+          cutProgress = 1;
+          insertProgress = (t - 7) / 3;
+          activeStage = 'inserting';
+        } else {
+          const progress = (t - 10) / 2;
+          cas9Group.position.set(0, -7 * progress, 3 * progress);
+          cas9Group.visible = true;
+          middleBlueGroup.visible = false;
+          insertGreenGroup.visible = true;
+          unwind = 1 - progress;
+          cutProgress = 0;
+          insertProgress = 1;
+          activeStage = 'repair';
+        }
+        
+        highlightStage(activeStage);
+        
+        const r = 1.2;
+        
+        leftSegments.forEach((seg, idx) => {
+          const i = idx;
+          const x = -6.5 + (i / (totalPoints - 1)) * 13;
+          const theta = x * 1.5 + phase;
+          const p1 = new THREE.Vector3(x, r * Math.sin(theta), r * Math.cos(theta));
+          const p2 = new THREE.Vector3(x, r * Math.sin(theta + Math.PI), r * Math.cos(theta + Math.PI));
+          
+          seg.s1.position.copy(p1);
+          seg.s2.position.copy(p2);
+          
+          if (seg.rung) {
+            const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+            updateCylinderBetweenPoints(seg.rung.r1, p1, mid);
+            updateCylinderBetweenPoints(seg.rung.r2, mid, p2);
+          }
+        });
+        
+        rightSegments.forEach((seg, idx) => {
+          const i = 19 + idx;
+          const x = -6.5 + (i / (totalPoints - 1)) * 13;
+          const theta = x * 1.5 + phase;
+          const p1 = new THREE.Vector3(x, r * Math.sin(theta), r * Math.cos(theta));
+          const p2 = new THREE.Vector3(x, r * Math.sin(theta + Math.PI), r * Math.cos(theta + Math.PI));
+          
+          seg.s1.position.copy(p1);
+          seg.s2.position.copy(p2);
+          
+          if (seg.rung) {
+            const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+            updateCylinderBetweenPoints(seg.rung.r1, p1, mid);
+            updateCylinderBetweenPoints(seg.rung.r2, mid, p2);
+          }
+        });
+        
+        middleBlueSegments.forEach((seg, idx) => {
+          const i = 11 + idx;
+          const x = -6.5 + (i / (totalPoints - 1)) * 13;
+          const theta = x * 1.5 + phase;
+          
+          const p1_w = new THREE.Vector3(x, r * Math.sin(theta), r * Math.cos(theta));
+          const p2_w = new THREE.Vector3(x, r * Math.sin(theta + Math.PI), r * Math.cos(theta + Math.PI));
+          
+          const middleBlend = Math.sin(((i - 11) / 7) * Math.PI);
+          const bowDist = 1.0 * middleBlend;
+          
+          const p1_u = new THREE.Vector3(x, p1_w.y + bowDist, p1_w.z + bowDist);
+          const p2_u = new THREE.Vector3(x, p2_w.y - bowDist, p2_w.z - bowDist);
+          
+          const p1 = new THREE.Vector3().lerpVectors(p1_w, p1_u, unwind);
+          const p2 = new THREE.Vector3().lerpVectors(p2_w, p2_u, unwind);
+          
+          if (cutProgress > 0) {
+            const driftY = cutProgress * 3.0;
+            const driftZ = cutProgress * 1.0;
+            
+            p1.y += driftY;
+            p1.z += driftZ;
+            p2.y -= driftY;
+            p2.z -= driftZ;
+            
+            const scale = 1 - cutProgress;
+            seg.s1.scale.setScalar(scale);
+            seg.s2.scale.setScalar(scale);
+            if (seg.rung) {
+              seg.rung.r1.scale.setScalar(scale);
+              seg.rung.r2.scale.setScalar(scale);
+            }
+          } else {
+            seg.s1.scale.setScalar(1);
+            seg.s2.scale.setScalar(1);
+            if (seg.rung) {
+              seg.rung.r1.scale.setScalar(1);
+              seg.rung.r2.scale.setScalar(1);
+            }
+          }
+          
+          seg.s1.position.copy(p1);
+          seg.s2.position.copy(p2);
+          
+          if (seg.rung) {
+            if (cutProgress > 0) {
+              const breakFactor = Math.max(0, 1 - cutProgress * 2.0);
+              const mid1 = new THREE.Vector3().lerpVectors(p1, new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5), breakFactor);
+              const mid2 = new THREE.Vector3().lerpVectors(p2, new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5), breakFactor);
+              updateCylinderBetweenPoints(seg.rung.r1, p1, mid1);
+              updateCylinderBetweenPoints(seg.rung.r2, mid2, p2);
+            } else {
+              const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+              updateCylinderBetweenPoints(seg.rung.r1, p1, mid);
+              updateCylinderBetweenPoints(seg.rung.r2, mid, p2);
+            }
+          }
+        });
+        
+        insertGreenSegments.forEach((seg, idx) => {
+          const i = 11 + idx;
+          const x = -6.5 + (i / (totalPoints - 1)) * 13;
+          const theta = x * 1.5 + phase;
+          
+          const p1_w = new THREE.Vector3(x, r * Math.sin(theta), r * Math.cos(theta));
+          const p2_w = new THREE.Vector3(x, r * Math.sin(theta + Math.PI), r * Math.cos(theta + Math.PI));
+          
+          const middleBlend = Math.sin(((i - 11) / 7) * Math.PI);
+          const bowDist = 1.0 * middleBlend;
+          
+          const p1_u = new THREE.Vector3(x, p1_w.y + bowDist, p1_w.z + bowDist);
+          const p2_u = new THREE.Vector3(x, p2_w.y - bowDist, p2_w.z - bowDist);
+          
+          const p1 = new THREE.Vector3().lerpVectors(p1_w, p1_u, unwind);
+          const p2 = new THREE.Vector3().lerpVectors(p2_w, p2_u, unwind);
+          
+          if (t >= 7 && t < 10) {
+            const y_offset = 6.0 * (1 - insertProgress);
+            const z_offset = -6.0 * (1 - insertProgress);
+            p1.y += y_offset;
+            p1.z += z_offset;
+            p2.y += y_offset;
+            p2.z += z_offset;
+            
+            insertGreenGroup.scale.setScalar(insertProgress);
+          } else {
+            insertGreenGroup.scale.setScalar(1);
+          }
+          
+          seg.s1.position.copy(p1);
+          seg.s2.position.copy(p2);
+          
+          if (seg.rung) {
+            const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+            updateCylinderBetweenPoints(seg.rung.r1, p1, mid);
+            updateCylinderBetweenPoints(seg.rung.r2, mid, p2);
+          }
+        });
+        
+        if (controls.shouldAutoRotate()) {
+          modelGroup.rotation.y += 0.003;
+        }
+        
+        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
+      }
+      tick();
+      
+      return { renderer, camera, wrapper };
+    }
+
+    // Main Orchestrator for Three.js visualizations
+    function initThreeJSVisualizations() {
+      const scenes = [];
+      try {
+        const dna = initDnaScene();
+        if (dna) scenes.push(dna);
+        
+        const cas9 = initCas9Scene();
+        if (cas9) scenes.push(cas9);
+        
+        const manipulation = initManipulationScene();
+        if (manipulation) scenes.push(manipulation);
+      } catch (e) {
+        console.error("Error initializing Three.js visualizations:", e);
+      }
+
+      window.addEventListener('resize', () => {
+        scenes.forEach(s => {
+          if (s && s.renderer && s.camera && s.wrapper) {
+            const w = s.wrapper.clientWidth;
+            const h = s.wrapper.clientHeight;
+            s.renderer.setSize(w, h);
+            s.camera.aspect = w / h;
+            s.camera.updateProjectionMatrix();
+          }
+        });
+      });
+    }
+  </script>
+</body>
+</html>
